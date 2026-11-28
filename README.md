@@ -2,21 +2,23 @@
 
 Emory DATASCI 347 Machine Learning course project, Fall 2026.
 
-We study whether machine learning can identify likely term-deposit subscribers
-using information available before a marketing call, using the
-[UCI Bank Marketing dataset](https://archive.ics.uci.edu/dataset/222/bank+marketing).
+This team project investigates whether machine learning can identify likely
+term-deposit subscribers using information available before a marketing call.
 
-## Team
+## Project scope
 
-- **Steven Hu:** preprocessing, exploratory analysis, and logistic regression.
-- **Andy Wang:** Random Forest and model tuning.
-- **Lucas Huang:** XGBoost and temporal evaluation.
-- **Bobby Hu:** leakage analysis, targeting evaluation, and integration.
+- Data auditing, preprocessing, and exploratory analysis.
+- Logistic regression, Random Forest, and XGBoost comparisons.
+- Evaluation of class imbalance, data leakage, and temporal generalization.
+- Customer targeting analysis and interpretation of model limitations.
 
-## Current work
+## Collaboration
 
-`main` is the shared integration branch. Steven's code, executed notebook,
-results, reproduction instructions, and report are available on
-[`steven/preprocessing-eda-logistic`](https://github.com/stevenhu913/Datasci347_FinalProject/tree/steven/preprocessing-eda-logistic).
+Development takes place on feature branches, with reviewed contributions
+integrated into `main`. Code, notebooks, results, and documentation will be
+updated as the team completes each part of the project.
 
-Raw data are downloaded from UCI during reproduction and are not stored in Git.
+## Data
+
+We use the [UCI Bank Marketing dataset](https://archive.ics.uci.edu/dataset/222/bank+marketing).
+Raw data are obtained from UCI and are not stored in Git.
