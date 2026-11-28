@@ -1,0 +1,23 @@
+feature,meaning,dtype,transformation,availability
+row_id,Stable source record identity; not a customer identity,object,No model transformation; excluded from X,Join key; exclude from predictors; row order proxies time
+age,Age in years,int64,Standardize using training mean and SD,Potentially available in bank records; verify snapshot precedes current call
+job,Occupation,object,One-hot; drop alphabetically first training category; retain unknown; unseen=all zero,Potentially available in bank records; verify snapshot precedes current call
+marital,Marital status; divorced includes widowed,object,One-hot; drop alphabetically first training category; retain unknown; unseen=all zero,Potentially available in bank records; verify snapshot precedes current call
+education,Education level,object,One-hot; drop alphabetically first training category; retain unknown; unseen=all zero,Potentially available in bank records; verify snapshot precedes current call
+default,Credit in default,object,One-hot; drop alphabetically first training category; retain unknown; unseen=all zero,Potentially available in bank records; verify snapshot precedes current call
+housing,Housing loan,object,One-hot; drop alphabetically first training category; retain unknown; unseen=all zero,Potentially available in bank records; verify snapshot precedes current call
+loan,Personal loan,object,One-hot; drop alphabetically first training category; retain unknown; unseen=all zero,Potentially available in bank records; verify snapshot precedes current call
+contact,Communication channel of last contact,object,One-hot; drop alphabetically first training category; retain unknown; unseen=all zero,Known only if channel/date planned before scoring; recorded values describe last contact
+month,Month of last contact,object,One-hot; drop alphabetically first training category; retain unknown; unseen=all zero,Known only if channel/date planned before scoring; recorded values describe last contact
+day_of_week,Weekday of last contact,object,One-hot; drop alphabetically first training category; retain unknown; unseen=all zero,Known only if channel/date planned before scoring; recorded values describe last contact
+duration,Last call length in seconds,int64,Standardize using training mean and SD,Unavailable until call ends; retrospective diagnostic only
+campaign,Current campaign contact count including current contact,int64,Standardize using training mean and SD,Includes current contact; must reconstruct as-of count for intended scoring time
+pdays,"Recorded days since prior campaign contact; source labels 999 not previously contacted, but 4110 sentinel rows have previous>0 and poutcome=failure; unresolved source semantics",int64,"999 -> pdays_days_or_zero=0 plus pdays_sentinel_999=1; other days unchanged; standardize both in training; history is previous>0, not this sentinel",Potentially available in bank records; verify snapshot precedes current call
+previous,Number of contacts before current campaign,int64,Standardize using training mean and SD,Potentially available in bank records; verify snapshot precedes current call
+poutcome,Previous campaign outcome,object,One-hot; drop alphabetically first training category; retain unknown; unseen=all zero,Potentially available in bank records; verify snapshot precedes current call
+emp_var_rate,Quarterly employment variation rate,float64,Standardize using training mean and SD,Requires release-date/as-of join; contemporaneous quarterly/monthly values may be unavailable or revised
+cons_price_idx,Monthly consumer price index,float64,Standardize using training mean and SD,Requires release-date/as-of join; contemporaneous quarterly/monthly values may be unavailable or revised
+cons_conf_idx,Monthly consumer confidence index,float64,Standardize using training mean and SD,Requires release-date/as-of join; contemporaneous quarterly/monthly values may be unavailable or revised
+euribor3m,Daily 3-month Euribor rate,float64,Standardize using training mean and SD,Requires release-date/as-of join; contemporaneous quarterly/monthly values may be unavailable or revised
+nr_employed,Quarterly number of employees indicator (source units),float64,Standardize using training mean and SD,Requires release-date/as-of join; contemporaneous quarterly/monthly values may be unavailable or revised
+y,"Term deposit subscription (yes=1, no=0)",int8,No model transformation; excluded from X,Outcome; exclude from predictors
