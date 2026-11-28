@@ -1,5 +1,0 @@
-protocol,partition,n,positives,positive_rate
-random,test,8238,928,0.11264870114105366
-random,train,32950,3712,0.11265553869499241
-chronological,test,8238,2540,0.3083272638990046
-chronological,train,32950,2100,0.0637329286798179
