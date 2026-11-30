@@ -23,7 +23,7 @@ def main():
        'The duration-inclusive model is a retrospective diagnostic only.')
     code('from pathlib import Path\nimport sys\nroot = Path.cwd()\nif not (root / "src").exists():\n    root = root.parent\nassert (root / "src").exists(), "Run from project root or notebooks/"\nif str(root) not in sys.path:\n    sys.path.insert(0, str(root))\nimport pandas as pd\nfrom IPython.display import display, Image, Markdown\nfrom src.config import RESULTS, SHARED, FIGURES, REPORTS\nfrom src.steven.workflow import run_analysis')
     md('## Setup and complete experiment\n\nThe workflow validates the exact UCI variant, preserves all observations, '
-       'builds seed-347 manifests, and restricts model-development EDA to random training rows. '
+       'loads committed seed-347 manifests, and restricts model-development EDA to random training rows. '
        'Every CV fit includes its own preprocessing. C is selected using training AP; no test threshold tuning occurs. '
        'The chronological manifest is handed to Lucas without fitting his models. '
        'Run the following cell to regenerate the analysis, CSVs, figures, Markdown, and PDF.')

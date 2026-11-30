@@ -9,7 +9,6 @@ from urllib.request import urlopen
 import numpy as np
 import pandas as pd
 import certifi
-from sklearn.model_selection import StratifiedKFold, train_test_split
 
 from .config import RAW, SHARED, SEED, FEATURES, UCI_URL
 
@@ -37,6 +36,8 @@ def acquire_data():
 def load_data():
     """IDs are 1-based source row numbers with a prefix, never model predictors."""
     path = acquire_data()
+    from .validation import validate_raw_data
+    validate_raw_data(path)
     df = pd.read_csv(path, sep=';')
     assert df.shape == (41188, 21), 'Wrong UCI variant or corrupted input'
     df.columns = df.columns.str.replace('.', '_', regex=False)
@@ -48,57 +49,41 @@ def load_data():
     return df
 
 
+def feature_sets():
+    """Canonical raw predictor names; no fitted transformation state."""
+    return json.loads((SHARED / 'feature_sets.json').read_text())
+
+
+def load_manifest(df=None):
+    from .validation import read_manifest, validate_manifest
+    return validate_manifest(read_manifest(), df)
+
+
 def make_manifest(df):
-    """Random test and chronological test are separate protocols, not independent samples."""
-    positions = np.arange(len(df))
-    train, test = train_test_split(positions, test_size=0.2, random_state=SEED,
-                                   stratify=df.y)
-    m = df[['row_id', 'y']].copy()
-    m.insert(1, 'source_row', positions + 1)
-    m['random_partition'] = 'train'
-    m.loc[test, 'random_partition'] = 'test'
-    m['random_cv_fold'] = -1
-    # Sorting makes the mapping from manifest to shared folds explicit and stable.
-    train = np.sort(train)
-    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
-    for fold, (_, valid) in enumerate(cv.split(train, df.y.iloc[train])):
-        m.loc[train[valid], 'random_cv_fold'] = fold
-    cutoff = int(0.8 * len(df))
-    m['chronological_partition'] = np.where(positions < cutoff, 'train', 'test')
-    return m
+    """Backward-compatible name: load committed assignments; never regenerate."""
+    return load_manifest(df)
 
 
 def cv_indices(manifest):
-    """Return training row positions and CV indices relative to that training frame."""
+    """Return random training positions and fold indices relative to that frame."""
+    from .validation import validate_manifest, validate_cv_indices
+    validate_manifest(manifest)
     train = np.flatnonzero(manifest.random_partition.eq('train'))
     folds = manifest.iloc[train].random_cv_fold.to_numpy()
-    return train, [(np.flatnonzero(folds != k), np.flatnonzero(folds == k))
-                   for k in range(5)]
+    indices = [(np.flatnonzero(folds != k), np.flatnonzero(folds == k)) for k in range(5)]
+    validate_cv_indices(indices, len(train), 'random')
+    return train, indices
 
 
 def save_shared(df, manifest):
-    SHARED.mkdir(parents=True, exist_ok=True)
-    manifest.to_csv(SHARED / 'split_manifest.csv', index=False)
-    summaries = []
-    for protocol in ['random', 'chronological']:
-        for partition, idx in manifest.groupby(protocol + '_partition').groups.items():
-            y = df.loc[idx, 'y']
-            summaries.append(dict(protocol=protocol, partition=partition, n=len(y),
-                                  positives=int(y.sum()), positive_rate=y.mean()))
-    pd.DataFrame(summaries).to_csv(SHARED / 'split_summary.csv', index=False)
-    checksum = hashlib.sha256(RAW.read_bytes()).hexdigest()
-    acquisition_path = RAW.parent / 'acquisition.json'
-    acquisition = json.loads(acquisition_path.read_text()) if acquisition_path.exists() else {}
-    if acquisition.get('sha256') != checksum:
-        acquisition = {'method': 'existing_csv', 'sha256': checksum,
-                       'details': 'Loaded an existing CSV; its acquisition origin was not recorded and is not inferred.'}
-    meta = {'source_url': UCI_URL, 'variant': RAW.name,
-            'sha256': checksum,
-            'rows': len(df), 'inputs': 20, 'seed': SEED,
-            'id_definition': 'bank_ + five-digit 1-based original data row (header excluded)',
-            'column_mapping': {c: c.replace('.', '_') for c in pd.read_csv(RAW, sep=';', nrows=0).columns},
-            'acquisition': acquisition}
-    (SHARED / 'data_provenance.json').write_text(json.dumps(meta, indent=2) + '\n')
+    """Legacy entry point: validate immutable shared assignments and provenance.
+
+    Existing committed summaries are preserved. New experiments must not replace
+    the team's provenance or split assignments.
+    """
+    from .validation import validate_raw_data, validate_manifest
+    validate_raw_data()
+    validate_manifest(manifest, df)
 
 
 def data_dictionary(df):

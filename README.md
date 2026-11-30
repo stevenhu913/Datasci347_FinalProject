@@ -19,7 +19,7 @@ it alone does not certify that all remaining inputs are available before scoring
 Steven owns preprocessing, EDA, and LR; teammates retain their assigned models,
 temporal analysis, leakage integration, and targeting evaluation.
 
-## Setup
+## Experimental Setup
 
 Tested with Python 3.13.1. From this project directory:
 
@@ -27,11 +27,13 @@ Tested with Python 3.13.1. From this project directory:
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m src.steven.run
+python -m unittest discover -s tests -v
 ```
 
-The final command executes the notebook and regenerates all analysis outputs,
-Markdown, and PDF. It downloads the exact official nested UCI variant if missing.
+The final command validates shared contracts and published metrics. To reproduce
+the analysis, run `python -m src.steven.run` in a separate copy: it executes the
+notebook and regenerates analysis outputs, Markdown and PDF. The loader downloads
+the exact official nested UCI variant if missing and rejects a checksum mismatch.
 Initial installation and missing-data acquisition require internet access.
 See [data acquisition and cleaning](data/README.md). Raw data and virtual environments
 are excluded from Git; generated CSVs, figures, and reports document the experiments.
@@ -47,6 +49,48 @@ separately. Random training includes some chronological-test records. Do not use
 random-model fits, random CV folds, or choices made from random test results to
 develop or tune the chronological experiment. Use forward-chaining validation
 inside chronological training and keep its later period held out.
+
+## Shared Experimental Framework and Team Handoff
+
+See [HANDOFF.md](HANDOFF.md) for executable teammate examples, model exports,
+availability limits, integration and reproduction instructions. The shared API is:
+
+```python
+from src.experiment import load_experiment, load_predictions
+from src.config import RESULTS
+
+random = load_experiment('random', 'no_duration')
+chronological = load_experiment('chronological', 'no_duration')
+assert random['X_train'].shape == (32950, 19)
+assert chronological['train_positions'].max() < chronological['test_positions'].min()
+predictions = load_predictions(RESULTS / 'logistic_predictions.csv',
+                              model_ids=['majority', 'lr_duration', 'lr_precall'])
+```
+
+`src/data.py` verifies raw SHA-256 before assigning IDs and loads the immutable
+manifest. `src/experiment.py` supplies ordered data/targets/IDs, partitions and CV
+positions: committed stratified folds for random experiments, forward-chaining
+folds within chronological training for temporal experiments. `src/evaluation.py`
+provides shared metrics, sample CV SD and the six-column prediction schema;
+`src/validation.py` checks alignment, protocols, folds and exports. These checks
+cannot prove the absence of every kind of leakage.
+
+[Canonical feature sets](results/shared/feature_sets.json) are `full` (20 inputs,
+retrospective only), `no_duration` (the existing 19-input LR experiment) and
+`conservative_precall_candidate` (10 inputs, a proposed sensitivity analysis).
+The candidate excludes duration, contact/date/current-contact fields and five
+economic indicators; remaining inputs still require pre-call snapshots. It has
+not been modeled. The existing LR transformer supports only full/no_duration.
+Trees can use appropriate fold-local preprocessing with the same raw features.
+
+[Random comparisons](results/shared/model_comparison_random.csv) contain verified
+majority/LR results and pending Andy/Lucas rows. [Chronological comparisons](results/shared/model_comparison_chronological.csv)
+contain only pending temporal work. Record protocol, feature set, threshold and
+hyperparameters alongside each model ID. `export_result`, `result_row` and
+`combine_results` validate contributions; unavailable metrics stay blank.
+Bobby can validate saved predictions without retraining. Targeting remains
+retrospective ranking among contacted customers, not causal lift; the majority's
+constant zero score is not an estimated probability.
 
 ## Results
 

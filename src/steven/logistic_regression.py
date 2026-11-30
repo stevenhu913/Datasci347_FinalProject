@@ -4,26 +4,20 @@ import warnings
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.base import clone
 from sklearn.exceptions import ConvergenceWarning
-from sklearn.metrics import (accuracy_score, average_precision_score, balanced_accuracy_score,
-    confusion_matrix, f1_score, precision_recall_curve, precision_score, recall_score,
-    roc_auc_score, roc_curve)
+from sklearn.metrics import (average_precision_score, confusion_matrix,
+    precision_recall_curve, roc_auc_score, roc_curve)
 
 from ..config import CS, MODELS, LABELS, RESULTS, FEATURES
 from ..data import cv_indices
+from ..evaluation import evaluate
 from ..preprocessing import make_pipeline
 from .eda import save
 
 
-def score(y, p):
-    pred = (p > .5).astype(int)
-    tn, fp, fn, tp = confusion_matrix(y, pred, labels=[0, 1]).ravel()
-    return dict(classification_error=1-accuracy_score(y, pred), accuracy=accuracy_score(y, pred),
-        balanced_accuracy=balanced_accuracy_score(y, pred), precision=precision_score(y,pred,zero_division=0),
-        recall=recall_score(y,pred,zero_division=0), f1=f1_score(y,pred,zero_division=0),
-        roc_auc=roc_auc_score(y,p), average_precision=average_precision_score(y,p),
-        tn=int(tn),fp=int(fp),fn=int(fn),tp=int(tp))
+def score(y, p, threshold=0.5):
+    """Backward-compatible entry point for the shared evaluation function."""
+    return evaluate(y, p, threshold=threshold)
 
 
 def run_models(df, manifest):
