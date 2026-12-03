@@ -1,0 +1,53 @@
+{
+  "protocol": "random",
+  "feature_set": "no_duration",
+  "threshold": 0.5,
+  "seed": 347,
+  "grid": {
+    "n_estimators": [
+      100,
+      300
+    ],
+    "max_features": [
+      "sqrt",
+      0.5
+    ],
+    "max_depth": [
+      8,
+      16,
+      null
+    ],
+    "min_samples_leaf": [
+      1,
+      5,
+      10
+    ]
+  },
+  "baseline": {
+    "n_estimators": 100,
+    "max_features": "sqrt",
+    "max_depth": null,
+    "min_samples_leaf": 1
+  },
+  "selected_parameters": {
+    "max_depth": 8,
+    "max_features": 0.5,
+    "min_samples_leaf": 10,
+    "n_estimators": 100
+  },
+  "selection_metric": "mean training-CV average precision",
+  "tie_break": "shallower depth, then fewer trees, larger leaves, and sqrt candidate count",
+  "weighting": {
+    "class_weight": null,
+    "rule": "Use balanced only if mean AP gains at least 0.005, AP improves on at least 4 of 5 folds, and mean ROC-AUC falls by no more than 0.005.",
+    "mean_ap_gain": -0.0016287843072340213,
+    "mean_roc_auc_gain": 0.0005608526332087748,
+    "ap_folds_won": 2
+  },
+  "jobs": 4,
+  "prediction_jobs": 1,
+  "python": "3.13.9",
+  "sklearn": "1.7.2",
+  "numpy": "2.3.5",
+  "pandas": "2.2.3"
+}
