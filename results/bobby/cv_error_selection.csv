@@ -1,0 +1,83 @@
+model_id,setting,cv_error_mean,cv_error_sd,selected
+lr_excluded,C=0.01,0.0989984825493171,0.0024762823867509,True
+lr_excluded,C=0.1,0.0993930197268588,0.0030500381247711,False
+lr_excluded,C=1,0.0999999999999999,0.0025863521318754,False
+lr_excluded,C=10,0.1001213960546282,0.0027532427144259,False
+lr_excluded,C=100,0.100030349013657,0.0027719965711395,False
+lr_included,C=0.01,0.0896509863429438,0.0018347980576864,False
+lr_included,C=0.1,0.0883156297420333,0.0011506639520563,False
+lr_included,C=1,0.0881942336874051,0.0009973703626801,False
+lr_included,C=10,0.0881031866464339,0.0011233235522501,True
+lr_included,C=100,0.0881031866464339,0.0011233235522501,False
+rf_excluded,"n_estimators=100, max_features=0.5, max_depth=8, min_samples_leaf=10",0.0976631259484066,0.0030886738561672,True
+rf_excluded,"n_estimators=300, max_features=0.5, max_depth=8, min_samples_leaf=10",0.0980576631259484,0.0030658512910287,False
+rf_excluded,"n_estimators=300, max_features=0.5, max_depth=8, min_samples_leaf=5",0.0983004552352048,0.0025850163210958,False
+rf_excluded,"n_estimators=100, max_features=0.5, max_depth=8, min_samples_leaf=5",0.0983611532625189,0.0028173138294565,False
+rf_excluded,"n_estimators=300, max_features=sqrt, max_depth=16, min_samples_leaf=5",0.0983611532625189,0.0029018640723462,False
+rf_excluded,"n_estimators=300, max_features=sqrt, max_depth=16, min_samples_leaf=10",0.0987860394537177,0.0026631151403314,False
+rf_excluded,"n_estimators=100, max_features=sqrt, max_depth=16, min_samples_leaf=10",0.0987860394537177,0.0034619831704248,False
+rf_excluded,"n_estimators=100, max_features=sqrt, max_depth=16, min_samples_leaf=5",0.0981183611532625,0.0027724118826365,False
+rf_excluded,"n_estimators=300, max_features=sqrt, max_depth=None, min_samples_leaf=10",0.0986646433990895,0.0032693931884436,False
+rf_excluded,"n_estimators=300, max_features=0.5, max_depth=8, min_samples_leaf=1",0.0980880121396054,0.0027072783155553,False
+rf_excluded,"n_estimators=100, max_features=sqrt, max_depth=None, min_samples_leaf=10",0.0984825493171471,0.0033641577052193,False
+rf_excluded,"n_estimators=300, max_features=sqrt, max_depth=None, min_samples_leaf=5",0.0987860394537177,0.0031005791717302,False
+rf_excluded,"n_estimators=100, max_features=sqrt, max_depth=None, min_samples_leaf=5",0.0991805766312595,0.0031440904369952,False
+rf_excluded,"n_estimators=100, max_features=0.5, max_depth=16, min_samples_leaf=10",0.0982397572078907,0.0025653445170262,False
+rf_excluded,"n_estimators=300, max_features=0.5, max_depth=16, min_samples_leaf=10",0.0987253414264036,0.0027640937964343,False
+rf_excluded,"n_estimators=100, max_features=0.5, max_depth=8, min_samples_leaf=1",0.097845220030349,0.003543174233128,False
+rf_excluded,"n_estimators=300, max_features=0.5, max_depth=None, min_samples_leaf=10",0.0986646433990895,0.0025983435257061,False
+rf_excluded,"n_estimators=300, max_features=sqrt, max_depth=8, min_samples_leaf=10",0.0997572078907435,0.0031750638552429,False
+rf_excluded,"n_estimators=100, max_features=0.5, max_depth=None, min_samples_leaf=10",0.0984825493171472,0.0027208529707194,False
+rf_excluded,"n_estimators=300, max_features=sqrt, max_depth=8, min_samples_leaf=5",0.0995144157814871,0.0029510417086574,False
+rf_excluded,"n_estimators=100, max_features=sqrt, max_depth=8, min_samples_leaf=10",0.0996661608497723,0.0031124389488894,False
+rf_excluded,"n_estimators=100, max_features=sqrt, max_depth=8, min_samples_leaf=5",0.0996661608497723,0.0034359453225369,False
+rf_excluded,"n_estimators=100, max_features=sqrt, max_depth=8, min_samples_leaf=1",0.0996054628224582,0.0029592233701274,False
+rf_excluded,"n_estimators=300, max_features=sqrt, max_depth=8, min_samples_leaf=1",0.0995447647951441,0.0031902573659527,False
+rf_excluded,"n_estimators=300, max_features=0.5, max_depth=16, min_samples_leaf=5",0.0990591805766312,0.0021684152568007,False
+rf_excluded,"n_estimators=100, max_features=0.5, max_depth=16, min_samples_leaf=5",0.0994233687405159,0.0019236343508704,False
+rf_excluded,"n_estimators=300, max_features=sqrt, max_depth=16, min_samples_leaf=1",0.1004552352048558,0.0014435734135387,False
+rf_excluded,"n_estimators=300, max_features=0.5, max_depth=None, min_samples_leaf=5",0.099453717754173,0.0020347423723048,False
+rf_excluded,"n_estimators=100, max_features=sqrt, max_depth=16, min_samples_leaf=1",0.100576631259484,0.0014998984877877,False
+rf_excluded,"n_estimators=100, max_features=0.5, max_depth=None, min_samples_leaf=5",0.0997875569044006,0.001953920315972,False
+rf_excluded,"n_estimators=300, max_features=0.5, max_depth=16, min_samples_leaf=1",0.1018209408194233,0.0015512176252094,False
+rf_excluded,"n_estimators=100, max_features=0.5, max_depth=16, min_samples_leaf=1",0.1013960546282245,0.0020056772014293,False
+rf_excluded,"n_estimators=300, max_features=sqrt, max_depth=None, min_samples_leaf=1",0.1056752655538695,0.0020850457101447,False
+rf_excluded,"n_estimators=100, max_features=sqrt, max_depth=None, min_samples_leaf=1",0.1064643399089529,0.0022083991092232,False
+rf_excluded,"n_estimators=300, max_features=0.5, max_depth=None, min_samples_leaf=1",0.1076479514415781,0.0032644593164248,False
+rf_excluded,"n_estimators=100, max_features=0.5, max_depth=None, min_samples_leaf=1",0.1075265553869499,0.0019122287104125,False
+rf_included,"n_estimators=100, max_features=sqrt, max_depth=8, min_samples_leaf=1",0.0918664643399089,0.0018971168194272,False
+rf_included,"n_estimators=300, max_features=sqrt, max_depth=8, min_samples_leaf=1",0.0917147192716236,0.0021529625368906,False
+rf_included,"n_estimators=100, max_features=sqrt, max_depth=8, min_samples_leaf=5",0.0914112291350531,0.0019744360160029,False
+rf_included,"n_estimators=300, max_features=sqrt, max_depth=8, min_samples_leaf=5",0.0916540212443095,0.0019639118521312,False
+rf_included,"n_estimators=100, max_features=sqrt, max_depth=8, min_samples_leaf=10",0.0923216995447648,0.0020960602913301,False
+rf_included,"n_estimators=300, max_features=sqrt, max_depth=8, min_samples_leaf=10",0.0924127465857359,0.0021593701776567,False
+rf_included,"n_estimators=100, max_features=0.5, max_depth=8, min_samples_leaf=1",0.0835811836115326,0.0018031503220046,False
+rf_included,"n_estimators=300, max_features=0.5, max_depth=8, min_samples_leaf=1",0.0829438543247344,0.0014499398100869,True
+rf_included,"n_estimators=100, max_features=0.5, max_depth=8, min_samples_leaf=5",0.0830045523520485,0.0017663803834328,False
+rf_included,"n_estimators=300, max_features=0.5, max_depth=8, min_samples_leaf=5",0.0830349013657056,0.0016073520700291,False
+rf_included,"n_estimators=100, max_features=0.5, max_depth=8, min_samples_leaf=10",0.0834294385432473,0.0019533309869536,False
+rf_included,"n_estimators=300, max_features=0.5, max_depth=8, min_samples_leaf=10",0.0833990895295903,0.001133526518785,False
+rf_included,"n_estimators=100, max_features=sqrt, max_depth=16, min_samples_leaf=1",0.0863732928679817,0.001875141751937,False
+rf_included,"n_estimators=300, max_features=sqrt, max_depth=16, min_samples_leaf=1",0.0861911987860394,0.0026782037321278,False
+rf_included,"n_estimators=100, max_features=sqrt, max_depth=16, min_samples_leaf=5",0.0861305007587253,0.0033117296487187,False
+rf_included,"n_estimators=300, max_features=sqrt, max_depth=16, min_samples_leaf=5",0.0853717754172989,0.002732675478788,False
+rf_included,"n_estimators=100, max_features=sqrt, max_depth=16, min_samples_leaf=10",0.0869195751138088,0.0025287303748068,False
+rf_included,"n_estimators=300, max_features=sqrt, max_depth=16, min_samples_leaf=10",0.087040971168437,0.0028903352839597,False
+rf_included,"n_estimators=100, max_features=0.5, max_depth=16, min_samples_leaf=1",0.0860394537177541,0.0018646746172146,False
+rf_included,"n_estimators=300, max_features=0.5, max_depth=16, min_samples_leaf=1",0.0863732928679817,0.0017741847530275,False
+rf_included,"n_estimators=100, max_features=0.5, max_depth=16, min_samples_leaf=5",0.0845827010622155,0.0007782022097091,False
+rf_included,"n_estimators=300, max_features=0.5, max_depth=16, min_samples_leaf=5",0.0841578148710167,0.0011880776407321,False
+rf_included,"n_estimators=100, max_features=0.5, max_depth=16, min_samples_leaf=10",0.0836115326251896,0.0011996500986981,False
+rf_included,"n_estimators=300, max_features=0.5, max_depth=16, min_samples_leaf=10",0.0830955993930197,0.0007556843458566,False
+rf_included,"n_estimators=100, max_features=sqrt, max_depth=None, min_samples_leaf=1",0.0865553869499241,0.0032977942633232,False
+rf_included,"n_estimators=300, max_features=sqrt, max_depth=None, min_samples_leaf=1",0.0868285280728376,0.0031999865294307,False
+rf_included,"n_estimators=100, max_features=sqrt, max_depth=None, min_samples_leaf=5",0.0860394537177541,0.0029658300888758,False
+rf_included,"n_estimators=300, max_features=sqrt, max_depth=None, min_samples_leaf=5",0.0854931714719271,0.0023350997343455,False
+rf_included,"n_estimators=100, max_features=sqrt, max_depth=None, min_samples_leaf=10",0.0867678300455235,0.0029176911004028,False
+rf_included,"n_estimators=300, max_features=sqrt, max_depth=None, min_samples_leaf=10",0.0869802731411229,0.0024026568696445,False
+rf_included,"n_estimators=100, max_features=0.5, max_depth=None, min_samples_leaf=1",0.0867071320182093,0.0027494765929836,False
+rf_included,"n_estimators=300, max_features=0.5, max_depth=None, min_samples_leaf=1",0.0868285280728376,0.0025127443818163,False
+rf_included,"n_estimators=100, max_features=0.5, max_depth=None, min_samples_leaf=5",0.0847951441578148,0.0005513172116717,False
+rf_included,"n_estimators=300, max_features=0.5, max_depth=None, min_samples_leaf=5",0.0846130500758725,0.0008283668627591,False
+rf_included,"n_estimators=100, max_features=0.5, max_depth=None, min_samples_leaf=10",0.0839453717754173,0.0012759224892004,False
+rf_included,"n_estimators=300, max_features=0.5, max_depth=None, min_samples_leaf=10",0.0829438543247344,0.0015159324726849,False

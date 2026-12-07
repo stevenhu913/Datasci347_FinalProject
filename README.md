@@ -156,6 +156,113 @@ For integration, replace only the pending `rf_no_duration` row with that result
 row, following [HANDOFF.md](HANDOFF.md#bobby--customer-targeting-and-results-integration).
 The handoff contains only the selected duration-free forest.
 
+## Leakage Analysis: How Much Does Call Duration Inflate Performance?
+
+`duration` (the length of the last call) is recorded only after a call ends, when
+the outcome is already known, so a model that uses it cannot decide whom to call.
+The [leakage notebook](notebooks/bobby_leakage.ipynb) measures how much it inflates
+performance by feature ablation: each model family is fitted with `duration`
+included and excluded and scored on the shared random test set of 8,238 contacts.
+"Duration excluded" is not the same as verified pre-call: other inputs still need
+the availability audit described in the Discussion.
+
+This analysis uses lecture methods only. Hyperparameters are chosen by minimum
+5-fold training CV classification error (Lecture 7), separately for each model and
+feature set, over Steven's grid of C values and Andy's 36-setting forest grid.
+This differs from the teammates' published models above, which were selected by
+CV average precision; their saved CV folds also record classification error, so
+only the never-tuned duration-included forest needed a new grid. Evaluation uses
+test classification error and the always-"no" baseline (Lecture 3), confusion
+tables (Lectures 6 and 12), bootstrap standard errors with the `boot_SE` recipe and
+1,000 resamples of the test rows (Lecture 8), and out-of-bag (OOB) error and Gini
+variable importance (Lectures 13 and 14).
+
+| Model family | Measure (course source) | Duration excluded | Duration included | Change (bootstrap SE) |
+| --- | --- | --- | --- | --- |
+| Logistic regression | Selected C (L7) | 0.01 | 10 | |
+| Logistic regression | Training 5-fold CV error (L7) | 9.90% | 8.81% | -1.09 pts |
+| Logistic regression | Test classification error (L3) | 10.25% | 9.20% | -1.04 pts (0.23) |
+| Logistic regression | Subscribers caught, of 928 (L6) | 186 | 375 | +189 |
+| Logistic regression | False positives (L6) | 102 | 205 | +103 |
+| Random forest | Training 5-fold CV error (L7) | 9.77% | 8.29% | -1.47 pts |
+| Random forest | Out-of-bag error (L13) | 9.80% | 8.34% | -1.47 pts |
+| Random forest | Test classification error (L3) | 10.11% | 8.40% | -1.71 pts (0.27) |
+| Random forest | Subscribers caught, of 928 (L12) | 226 | 497 | +271 |
+| Random forest | False positives (L12) | 131 | 261 | +130 |
+
+The always-"no" classifier has a test error of 11.26%. The selected forests both use
+`max_features=0.5` and `max_depth=8`, with 100 trees and minimum leaf size 10
+without duration and 300 trees and leaf size 1 with it
+([selection table](results/bobby/cv_error_selection.csv)).
+
+![Test classification error with duration included and excluded](results/bobby/figures/leakage_inflation.png)
+
+Main findings:
+
+- **Including `duration` lowers test error for both models**, by 1.04 percentage
+  points for logistic regression and 1.71 for the random forest, about 4.6 and 6.3
+  bootstrap standard errors. These SEs resample the test rows with the fitted
+  models held fixed, so they show the drops are unlikely to be test-sample noise;
+  they do not include variability from refitting on a different training set.
+- **Most of each model's gain over always-"no" depends on `duration`.** With duration
+  included, test error is 2.06 (logistic regression) and 2.86 (random forest)
+  points below the baseline; with it excluded, only 1.02 and 1.15. That is, 51% and
+  60% of the improvement is lost when duration is removed.
+- **Error rate and the confusion table should be read together.** With duration, the
+  forest catches 497 of 928 subscribers instead of 226, but its false positives
+  also rise from 131 to 261; logistic regression shows the same pattern. Because
+  89% of contacts never subscribe, both changes move the error rate only slightly.
+- **Training CV and OOB error also improve when `duration` is included** (by 1.09
+  points for logistic regression CV, and 1.47 for both random forest CV and OOB,
+  versus 1.04 and 1.71 on the test set). These methods estimate performance for
+  whatever inputs they are given. Because `duration` is present in every training
+  and validation row, they favor the duration-included model and give no
+  indication that the variable is unavailable when the call decision is made.
+  Leakage has to be checked by asking when each variable is recorded.
+- **In this comparison, the random forest gained more than logistic regression,**
+  by 0.67 percentage points (SE 0.23). One plausible reason is that trees can split
+  on `duration` repeatedly and combine it with other variables, while logistic
+  regression uses one linear term; a comparison of two models does not establish a
+  general rule.
+- **The duration-included forest relies heavily on `duration`.** It has the largest
+  Lecture 13 Gini importance, 44% of the total, twice the next variable
+  ([figure](results/bobby/figures/variable_importance_duration.png)). Gini
+  importance can favor continuous variables with many possible split points, so
+  this ranking is descriptive.
+- **The conclusion does not depend on the selection rule.** For the teammates'
+  published models (selected by CV average precision), including duration lowers
+  test error by 1.21 points for logistic regression and 1.91 for the random forest
+  ([consistency check](results/bobby/team_model_check.csv)).
+
+Recommendation: report duration-excluded results for the leakage comparison.
+Further feature-availability checks are needed before using any of these models for
+real pre-call targeting; removing duration is necessary but may not be sufficient.
+
+Reproducibility: logistic regressions are fitted with Steven's pipeline (refitting
+his C = 1 models here reproduces his saved probabilities within 0.0001 and his 0/1
+predictions exactly) and forests with Andy's specification plus `oob_score=True`,
+which computes OOB error after fitting and does not change the trees. Forest and
+`lbfgs` results can differ slightly between computers because of floating-point
+arithmetic, which is why the duration-excluded forest's test error here (10.11%)
+differs slightly from Andy's published 10.15% for the same setting. The forest grid
+is saved in [`rf_included_cv_error_grid.csv`](results/bobby/rf_included_cv_error_grid.csv)
+and reused; pass `--retune` to rerun it (about 5 minutes). The
+[integrated comparison](results/bobby/model_comparison_random_integrated.csv)
+combines the teammates' completed random-split results through the team's
+validator; the shared templates in `results/shared/` are left unchanged so export
+adapters keep working. Reproduce from the repository root with the data setup above:
+
+```bash
+python -m src.bobby.leakage
+python -m unittest tests.test_bobby -v
+```
+
+Outputs are the [leakage table](results/bobby/leakage_table.csv),
+[confusion tables](results/bobby/confusion_tables.csv),
+[bootstrap standard errors](results/bobby/leakage_bootstrap.csv),
+[variable importance](results/bobby/variable_importance.csv), and the four models'
+[test predictions](results/bobby/lecture_model_predictions.csv), all on the random split.
+
 ## Discussion
 
 Figure 2 now defines recorded prior history as `previous>0`. The full-file audit

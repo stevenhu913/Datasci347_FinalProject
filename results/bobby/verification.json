@@ -1,0 +1,49 @@
+{
+  "selected": {
+    "lr_excluded": {
+      "C": 0.01,
+      "cv_error_mean": 0.0989984825493171
+    },
+    "lr_included": {
+      "C": 10.0,
+      "cv_error_mean": 0.0881031866464339
+    },
+    "rf_excluded": {
+      "parameters": {
+        "n_estimators": 100,
+        "max_features": 0.5,
+        "max_depth": 8,
+        "min_samples_leaf": 10
+      },
+      "cv_error_mean": 0.0976631259484066
+    },
+    "rf_included": {
+      "parameters": {
+        "n_estimators": 300,
+        "max_features": 0.5,
+        "max_depth": 8,
+        "min_samples_leaf": 1
+      },
+      "cv_error_mean": 0.0829438543247344
+    }
+  },
+  "selection_rule": "minimum mean 5-fold training CV classification error; exact ties favour smaller C or the simpler forest (shallower, fewer trees, larger leaves, sqrt)",
+  "oob_error": {
+    "rf_excluded": 0.09802731411229135,
+    "rf_included": 0.08336874051593324
+  },
+  "pipeline_checks": {
+    "lr_precall_refit_max_abs_diff": 8.238947149874498e-05,
+    "lr_precall_refit_label_disagreements": 0,
+    "lr_duration_refit_max_abs_diff": 2.165356137542873e-05,
+    "lr_duration_refit_label_disagreements": 0
+  },
+  "n_test": 8238,
+  "test_prevalence": 0.11264870114105366,
+  "n_boot": 1000,
+  "seed": 347,
+  "python": "3.13.18",
+  "sklearn": "1.7.2",
+  "numpy": "2.3.5",
+  "pandas": "2.2.3"
+}
