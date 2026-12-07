@@ -1,0 +1,8 @@
+quantity,model_family,metric,estimate,bootstrap_se,estimate_in_se,n_boot,seed
+duration excluded,Logistic regression,classification_error,0.10245205146880311,0.003443978239239565,29.748170386647,1000,347
+duration included,Logistic regression,classification_error,0.09201262442340374,0.003336725219302348,27.575727210358068,1000,347
+change (included - excluded),Logistic regression,classification_error,-0.010439427045399366,0.002279318748871522,-4.580064569980776,1000,347
+duration excluded,Random forest,classification_error,0.10111677591648459,0.0033275318201998155,30.38792155274194,1000,347
+duration included,Random forest,classification_error,0.08400097110949259,0.003203678993389248,26.220158537365183,1000,347
+change (included - excluded),Random forest,classification_error,-0.017115804806992,0.002715055584918627,-6.30403476896219,1000,347
+difference in change (RF - LR),Random forest vs. logistic regression,classification_error,-0.006676377761592633,0.0022837675301471167,-2.9234051511199795,1000,347

@@ -1,0 +1,3 @@
+model_family,without_model,with_model,selection,test_error_without,test_error_with,change
+Logistic regression,lr_precall,lr_duration,teammates: maximum CV average precision,0.10342316096139839,0.09128429230395727,-0.012138868657441126
+Random forest,rf_no_duration,rf_duration,teammates: maximum CV average precision,0.10148094197620781,0.0824229181840252,-0.01905802379218262

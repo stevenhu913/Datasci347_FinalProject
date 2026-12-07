@@ -1,0 +1,12 @@
+model_family,metric,label,source,without_duration,with_duration,change,relative_change_pct
+Logistic regression,classification_error,Test classification error,Lecture 3,0.1024520514688031,0.09201262442340374,-0.010439427045399352,-10.189573459715625
+Logistic regression,cv_error_mean,Training 5-fold CV error (selected setting),Lecture 7,0.0989984825493171,0.0881031866464339,-0.010895295902883198,-11.005518087063198
+Logistic regression,tp,"Subscribers caught (true positives, of 928)","Confusion table, Lectures 6 and 12",186.0,375.0,189.0,101.61290322580645
+Logistic regression,fp,"False positives (non-subscribers predicted ""yes"")","Confusion table, Lectures 6 and 12",102.0,205.0,103.0,100.98039215686275
+Logistic regression,share_of_gain_lost,"Share of error reduction over always-""no"" lost when duration is excluded",Lecture 3,0.010196649672250563,0.020636076717649915,0.5058823529411757,
+Random forest,classification_error,Test classification error,Lecture 3,0.1011167759164846,0.08400097110949256,-0.01711580480699204,-16.926770708283364
+Random forest,cv_error_mean,Training 5-fold CV error (selected setting),Lecture 7,0.0976631259484066,0.0829438543247344,-0.014719271623672203,-15.071472964574253
+Random forest,oob_error,Out-of-bag error,Lecture 13,0.09802731411229135,0.08336874051593324,-0.01465857359635811,-14.953560371517021
+Random forest,tp,"Subscribers caught (true positives, of 928)","Confusion table, Lectures 6 and 12",226.0,497.0,271.0,119.91150442477876
+Random forest,fp,"False positives (non-subscribers predicted ""yes"")","Confusion table, Lectures 6 and 12",131.0,261.0,130.0,99.23664122137404
+Random forest,share_of_gain_lost,"Share of error reduction over always-""no"" lost when duration is excluded",Lecture 3,0.011531925224569056,0.028647730031561097,0.5974576271186451,
