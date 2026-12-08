@@ -5,9 +5,7 @@ Emory DATASCI 347 Machine Learning course project, Fall 2026.
 This team project investigates whether machine learning can identify likely
 term-deposit subscribers using information available before a marketing call.
 
-Completed contributions cover Steven Hu's data audit, preprocessing, EDA,
-logistic regression and shared framework, and Andy Wang's Random Forest
-analysis. XGBoost, temporal generalization and targeting remain separate team tasks.
+Completed contributions cover Steven Hu's data audit, preprocessing, EDA, logistic regression and shared framework; Andy Wang's Random Forest analysis; Bobby Hu's leakage analysis; and Lucas Huang's XGBoost and temporal evaluation. Contact-budget targeting remains a separate team task.
 
 ## Abstract
 
@@ -263,6 +261,22 @@ Outputs are the [leakage table](results/bobby/leakage_table.csv),
 [variable importance](results/bobby/variable_importance.csv), and the four models'
 [test predictions](results/bobby/lecture_model_predictions.csv), all on the random split.
 
+## XGBoost and Temporal Generalization
+
+Lucas's XGBoost analysis uses the same duration-excluded features and committed random test split as the team's logistic regression and random forest benchmarks, plus a separately tuned chronological experiment that trains on earlier records and tests on later records. Hyperparameters are selected using five-fold stratified CV for the random protocol and forward-chaining CV for the chronological protocol, with **average precision** as the selection metric. The model code is in `src/lucas/xgboost_temporal.py`, the executed notebook is in `notebooks/lucas_xgboost_temporal.ipynb`, and the full [methods, results, limitations, and figures](reports/lucas_methods.md) are documented separately.
+
+| Duration-excluded model / protocol | Test ROC-AUC | Test average precision | Recall at p > 0.5 |
+|---|---:|---:|---:|
+| Logistic regression, random split | 0.773 | 0.425 | 21.88% |
+| Random forest, random split | 0.787 | 0.447 | — |
+| XGBoost, random split | **0.7868** | **0.4454** | **22.84%** |
+| XGBoost, chronological split | **0.6683** | **0.4631** | **7.40%** |
+
+XGBoost performed about as well as random forest on the random holdout. Its ROC-AUC was substantially lower on later records, where the subscription rate rose from **6.37%** in chronological training to **30.83%** in testing. The chronological AP cannot be compared directly with random AP without acknowledging these very different class prevalences. Only call duration was excluded; the remaining predictors have **not** been certified fully available before calling customers. The chronological test consists of later ordered records, not verified separate campaigns.
+
+To reproduce the analysis from the project root, install XGBoost in addition to the shared requirements, then run `python -m src.lucas.xgboost_temporal --protocol both --output-dir results/lucas_reproduction` (a new output directory avoids overwriting published results). Published machine-readable outputs and figures are in `results/lucas/`.
+
+
 ## Discussion
 
 Figure 2 now defines recorded prior history as `previous>0`. The full-file audit
@@ -286,19 +300,14 @@ records. See [duplicate sensitivity results](results/steven/duplicate_sensitivit
 
 ## Conclusion
 
-The tuned duration-free Random Forest had higher average precision than
-duration-free logistic regression on the shared random holdout. Including call
-duration improved apparent performance for both models, illustrating the
-importance of when a feature becomes available. These results describe
-historical contacted records. XGBoost, temporal evaluation, and contact-budget
-analysis are separate team contributions. See the [team handoff](HANDOFF.md).
+The tuned duration-free Random Forest and XGBoost performed similarly on the shared random holdout, both achieving slightly higher average precision than logistic regression. Including call duration improved apparent performance for logistic regression and Random Forest, illustrating the importance of feature availability. XGBoost also showed weaker discrimination on later observations, with ROC-AUC decreasing from 0.7868 on the random split to 0.6683 on the chronological split. These results highlight the importance of preventing data leakage and considering temporal generalization when applying machine learning to historical marketing data. Contact-budget targeting remains a separate team contribution. See the [team handoff](HANDOFF.md).
 
 Repository layout: `src/` contains shared code and model modules, and
 `notebooks/` contains the executed analyses. [Data setup](data/README.md)
 documents acquisition. `results/shared/` contains provenance, feature
 definitions, and split assignments. `results/steven/` holds Steven’s results
 and verification, and `results/andy/` holds Random Forest metrics, figures,
-and held-out scores. `reports/` contains Steven’s written analysis.
+and held-out scores. `results/bobby/` contains leakage analysis outputs, and `results/lucas/` contains XGBoost metrics, figures, and prediction files. `reports/` contains Steven's written analysis and Lucas's XGBoost report.
 
 ## References
 
