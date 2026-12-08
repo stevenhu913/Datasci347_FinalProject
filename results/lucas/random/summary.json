@@ -1,0 +1,26 @@
+{
+  "protocol": "random",
+  "selected_params": {
+    "n_estimators": 150,
+    "max_depth": 4,
+    "learning_rate": 0.05,
+    "min_child_weight": 5,
+    "subsample": 0.85,
+    "colsample_bytree": 0.85,
+    "reg_lambda": 1.0,
+    "random_state": 347,
+    "selection_metric": "mean_stratified_cv_ap"
+  },
+  "n_train": 32950,
+  "n_test": 8238,
+  "train_positive_rate": 0.11265553869499241,
+  "test_positive_rate": 0.11264870114105366,
+  "test_average_precision": 0.4454121415200558,
+  "test_roc_auc": 0.7867610205670078,
+  "test_precision": 0.6217008797653959,
+  "test_recall": 0.22844827586206898,
+  "test_f1": 0.3341213553979511,
+  "test_error": 0.1025734401553775,
+  "mean_validation_average_precision": 0.4785303205721805,
+  "output_dir": "results/lucas/random"
+}
