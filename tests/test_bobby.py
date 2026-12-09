@@ -6,9 +6,9 @@ import numpy as np
 import pandas as pd
 
 from src.bobby.leakage import (FAMILIES, MODELS, RESULTS, STEVEN, boot_SE, leakage_table,
-                               load_all_predictions)
+                               load_all_predictions, bootstrap_summary)
 from src.data import load_manifest
-from src.experiment import combine_results, load_predictions
+from src.experiment import load_predictions
 
 
 class LeakageAnalysisTests(unittest.TestCase):
@@ -60,6 +60,11 @@ class LeakageAnalysisTests(unittest.TestCase):
         changes = self.boot.query("quantity == 'change (included - excluded)'")
         self.assertTrue((changes.estimate_in_se < -2).all(), 'Error should fall by more than 2 SE')
 
+    def test_all_paired_bootstrap_summaries_recompute_from_saved_predictions(self):
+        recomputed = bootstrap_summary(self.wide, self.y, n_boot=1000, seed=347)
+        pd.testing.assert_frame_equal(recomputed, self.boot, check_exact=False,
+                                      rtol=1e-10, atol=1e-12)
+
     def test_confusion_tables_match_error_rates(self):
         tables = pd.read_csv(RESULTS / 'confusion_tables.csv')
         rows = self.table.set_index(['model_family', 'metric'])
@@ -83,12 +88,15 @@ class LeakageAnalysisTests(unittest.TestCase):
         self.assertTrue((check.change < 0).all())
 
     def test_integrated_comparison_is_valid_and_complete(self):
+        from src.bobby.integration import validate_canonical
         table = pd.read_csv(RESULTS / 'model_comparison_random_integrated.csv')
-        combine_results([table], protocol='random')
+        validate_canonical(table, 'random')
         status = table.set_index('model_id').status
-        for model_id in ['majority', 'lr_duration', 'lr_precall', 'rf_baseline', 'rf_no_duration', 'rf_duration']:
+        self.assertEqual(set(status.index), {'majority', 'lr_precall', 'rf_no_duration', 'xgb_no_duration'})
+        for model_id in status.index:
             self.assertEqual(status[model_id], 'complete')
-        self.assertEqual(status['xgb_no_duration'], 'pending')
+        canonical = pd.read_csv(RESULTS.parent / 'shared' / 'model_comparison_random.csv')
+        pd.testing.assert_frame_equal(table, canonical)
 
     def test_verification_record(self):
         record = self.verification

@@ -279,7 +279,10 @@ def run(output, jobs):
     encoded.to_csv(output / 'feature_importance_encoded.csv', index=False)
     importance.to_csv(output / 'feature_importance.csv', index=False)
 
-    shared = pd.read_csv(SHARED / 'model_comparison_random.csv')
+    # Rebuild LR references from Steven's current saved outputs. The final shared
+    # comparison has a richer canonical schema and deliberately excludes duration.
+    from ..bobby.integration import logistic_result_rows
+    shared = logistic_result_rows()
     reference = shared.loc[shared.model_id.isin(['majority', 'lr_precall', 'lr_duration'])]
     comparison = combine_results(
         [reference, baseline_result, primary_result, duration_result], protocol='random',

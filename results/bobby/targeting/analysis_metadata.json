@@ -1,0 +1,24 @@
+{
+  "protocol": "random",
+  "feature_set": "no_duration",
+  "n_test": 8238,
+  "n_positive": 928,
+  "budgets": [
+    0.05,
+    0.1,
+    0.2,
+    0.3,
+    0.5
+  ],
+  "budget_rounding": "ceil(budget_fraction * n_test)",
+  "tie_break": "predicted_probability descending, row_id ascending; never outcome labels",
+  "threshold_validation": "saved binary labels must equal probability > 0.5; ranking uses scores",
+  "random_baseline": "expected subscribers = n_selected * n_positive / n_test",
+  "interpretation": "retrospective concentration among historically contacted records; not causal marketing lift",
+  "source_sha256": {
+    "results/andy/rf_no_duration_random_no_duration_predictions.csv": "b476414bf5e93453c04131c2eeb1e56f71fa477427a7763d97b2f32a4d28c30a",
+    "results/lucas/random/xgb_no_duration_random_no_duration_predictions.csv": "486284a031a606c62602b8dfa0ea4cc36bec296109271fd9481c47b99da0ae38",
+    "results/shared/split_manifest.csv": "86e3042d460d0a2e66237eb210704cd5a5f54ccd6e8387926f4758e17948dab3",
+    "results/steven/logistic_predictions.csv": "d41ddf9fa69e871cb43690aa87e386e0921764a89ad2efdc881545491dc8c368"
+  }
+}
