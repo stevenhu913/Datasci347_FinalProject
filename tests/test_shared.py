@@ -338,7 +338,7 @@ class SharedFrameworkTests(unittest.TestCase):
 
     def test_comparison_requires_identifiable_models(self):
         from src.experiment import validate_comparison
-        table = pd.read_csv(SHARED / 'model_comparison_random.csv')
+        table = pd.read_csv(SHARED / 'model_comparison_random.csv').loc[:, COMPARISON_COLUMNS]
         for column, value in [('model_id', ''), ('model_id', ' '), ('model_name', None)]:
             invalid = table.copy()
             invalid.loc[0, column] = value

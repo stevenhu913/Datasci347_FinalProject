@@ -1,0 +1,32 @@
+name: Verify published results
+
+on:
+  push:
+    branches: [main, final-submission-cleanup]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  saved-results:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MPLBACKEND: Agg
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+      - name: Install pinned environment
+        run: python -m pip install -r requirements.txt
+      - name: Recompute saved metrics and run validation tests
+        run: python -m src.reproduce verify --output-dir work/ci-verification

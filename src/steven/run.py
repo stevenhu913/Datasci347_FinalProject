@@ -1,5 +1,6 @@
 """One-command reproduction, including actual notebook execution."""
 import os
+import argparse
 from pathlib import Path
 import sys
 import tempfile
@@ -9,7 +10,9 @@ from jupyter_client import KernelManager
 from ..config import ROOT, RESULTS
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args(argv)
     runtime=Path(tempfile.mkdtemp(prefix='datasci347-'))
     os.environ.setdefault('MPLCONFIGDIR',str(runtime/'matplotlib'))
     os.environ.setdefault('IPYTHONDIR',str(runtime/'ipython'))
@@ -47,9 +50,12 @@ def main():
        'magnitude comparisons. Duration-free does not establish deployment safety: contact plans, as-of counts, '
        'economic release dates, and client snapshots require verification. This is not causal marketing lift.')
     code('display(Image(filename=str(FIGURES / "07_coefficients.png")))\ndisplay(pd.read_csv(RESULTS / "logistic_coefficients.csv").query("model_id == \'lr_precall\'"))')
-    md('## Written results and handoff\n\nThe following document is generated from the exported results. '
-       'Andy and Lucas should reuse the manifest; Bobby can use held-out probabilities without retraining. '
-       'No GitHub changes occur during notebook execution.')
+    md('## Written results and conclusion\n\nThe following document is generated from the exported results. '
+       'All team models use the shared manifest, and integration and contact-budget analysis reuse saved held-out probabilities. '
+       'No GitHub changes occur during notebook execution.\n\n'
+       'The duration-free logistic baseline ranks historical contacts better than the constant classifier. '
+       'Duration-inclusive performance is a retrospective diagnostic. Feature availability and later-record '
+       'performance still need separate checks.')
     code('display(Markdown((REPORTS / "steven_results.md").read_text()))\nprint("Report PDF: reports/Steven_Analysis_Report.pdf")\nprint("Verification:", verification["status"])')
     nb.metadata={'kernelspec':{'display_name':'Python 3','language':'python','name':'python3'},
                  'language_info':{'name':'python','version':sys.version.split()[0]}}

@@ -43,7 +43,7 @@ from sklearn.pipeline import Pipeline
 from ..config import ROOT, SEED, SHARED
 from ..data import load_manifest
 from ..evaluation import evaluate, prediction_frame
-from ..experiment import combine_results, load_experiment, load_predictions
+from ..experiment import load_experiment, load_predictions
 from ..preprocessing import make_pipeline, make_preprocessor
 
 RESULTS = ROOT / 'results' / 'bobby'
@@ -334,20 +334,13 @@ def importance_table(importance):
 
 # --------------------------------------------------------------- integration
 def integrated_comparison():
-    """The teammates' completed random-split results in one validated table.
+    """Compatibility view of the canonical primary comparison, not a new authority.
 
-    This integrates teammates' published rows (which include their own metrics);
-    the shared templates are not modified, so export adapters keep working.
+    The historical filename remains readable by existing notebooks. Canonical
+    generation and prediction validation are owned by bobby.integration.
     """
-    andy = pd.read_csv(ANDY / 'comparison.csv')
-    shared = pd.read_csv(SHARED / 'model_comparison_random.csv')
-    for model_id in ['majority', 'lr_duration', 'lr_precall']:
-        a = andy.set_index('model_id').loc[model_id]
-        s = shared.set_index('model_id').loc[model_id]
-        if not np.isclose(float(a.test_classification_error), float(s.test_classification_error), atol=1e-12):
-            raise ValueError(f'{model_id} differs between Andy and shared tables')
-    pending = shared.loc[shared.status.eq('pending') & ~shared.model_id.isin(andy.model_id)]
-    return combine_results([andy, pending], protocol='random')
+    from .integration import build_comparisons
+    return build_comparisons()['random']
 
 
 # ------------------------------------------------------------------- figures
