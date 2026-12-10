@@ -1,7 +1,7 @@
 """DATASCI 347: XGBoost, random benchmarking, and forward-in-time evaluation.
 
-Execute from the team repository root:
-    python -m src.lucas.xgboost_temporal --protocol both
+Execute from the team repository root using a new output directory:
+    python -m src.lucas.xgboost_temporal --protocol both --output-dir work/lucas-reproduction
 
 The repository's committed manifest, source checksum, fold assignments, and
 validation/export APIs remain authoritative. No new partitions are created.
@@ -251,7 +251,7 @@ def make_report(results: dict, root: Path) -> None:
         "Look at the held-out ROC/PR curves, selected CV folds, and successive test chunks before drawing conclusions. AP should be compared with the prevalence baseline for its own test set.",
         "The outcomes are observational. Ranking past contacted customers does not measure causal response to additional calls.",
         "Call duration is excluded. Other input availability has not been verified as-of each decision time. Do not claim deployable pre-call predictions.",
-        "", "## Reproduction", "", "Run `python -m src.lucas.xgboost_temporal --protocol both` from the repository root.",
+        "", "## Reproduction", "", "Run `python -m src.lucas.xgboost_temporal --protocol both --output-dir work/lucas-reproduction` from the repository root. Choose a new output directory for each run; existing prediction exports are protected.",
     ])
     p.write_text("\n".join(lines)+"\n", encoding="utf-8")
 

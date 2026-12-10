@@ -127,11 +127,10 @@ From the repository root, in the project's active Python environment:
 
 ```bash
 python -m pip install -r requirements.txt
-python -m pip install "xgboost>=2.1,<4"
-python -m src.lucas.xgboost_temporal --protocol both --output-dir results/lucas_reproduction
+python -m src.lucas.xgboost_temporal --protocol both --output-dir work/lucas-reproduction
 ```
 
-The final command uses a **new output directory**, because the experiment intentionally prevents overwriting previously saved prediction files. To inspect the original published outputs, see `results/lucas/random/`, `results/lucas/chronological/`, and `results/lucas/REPORT_AFTER_RUNNING.md`. The executed notebook is at `notebooks/lucas_xgboost_temporal.ipynb`. The team's shared experiment manifest, validation conventions, and dataset integrity checks are described in `HANDOFF.md`.
+The requirements file already pins XGBoost and the other dependencies used in the acceptance checks. The final command uses a **new output directory**, because the experiment intentionally prevents overwriting previously saved prediction files. To inspect the original published outputs, see `results/lucas/random/`, `results/lucas/chronological/`, and `results/lucas/REPORT_AFTER_RUNNING.md`. The executed notebook is at `notebooks/lucas_xgboost_temporal.ipynb`. The team's shared experiment manifest, validation conventions, and dataset integrity checks are described in `HANDOFF.md`.
 
 ## 7. References
 

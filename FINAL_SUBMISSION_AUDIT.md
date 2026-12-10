@@ -1,23 +1,24 @@
 # Final submission acceptance audit
 
-DATASCI 347 · December 9, 2026 · submission deadline December 16, 2026.
+DATASCI 347 · original experimental audit December 9, 2026; publication status updated December 10, 2026 · submission deadline December 16, 2026.
 
-**Outcome:** ready for team review and merge, with one disclosed exact-replication limitation in the separate leakage forests. All primary prediction exports are preserved and reproduced exactly. No automatic merge or course submission was performed.
+**Outcome:** the reviewed cleanup was merged into public main through PR #3, and merged-main verification passed. The team explicitly accepted the disclosed exact-replication limitation in the separate leakage forests; the discrepancy remains unresolved and documented. All primary prediction exports and original reported results are preserved. The repository is ready for course submission; the course link has not been submitted on the team’s behalf.
 
 ## Revision and preservation
 
 - Starting remote main: `881af0aa8d9e5291271f4259500cd48e50887047`.
-- Review branch: `final-submission-cleanup`.
+- Original review branch: `final-submission-cleanup`; [PR #3](https://github.com/stevenhu913/Datasci347_FinalProject/pull/3) was approved and merged with a standard merge commit, preserving all four cleanup commits.
 - Original local checkout was clean on main at `56e90eb766699596db3702b72170595d6f0266c9`; the latest remote was fetched before creating a separate worktree.
-- All four authors’ contributions and original history remain intact. Main, raw data, primary prediction exports, provenance and split assignments were not overwritten.
+- All four authors’ contributions and original history remain intact. Main advanced through a standard merge; raw data, primary prediction exports, provenance and split assignments were not overwritten.
 - Implementation revision: `4497b4599e4d3418241758afd5e6b387b74dd1a2`.
-- Final review head, including the audit commit: [cleanup branch](https://github.com/stevenhu913/Datasci347_FinalProject/tree/final-submission-cleanup). The resolved SHA is also shown in the pull request.
+- Approved cleanup head: `d56a3334b32c6fd029e917373138e78bc70a02fc`.
+- Verified merge commit: `88323a027a07a49a915ea1c05b1c722606537190`; its file tree exactly matches the approved head. All 40 changed files and all four commits were verified as integrated.
 
 ## Changes and file inventory
 
 Completed prediction-derived random/chronological comparisons, separated duration diagnostics, and retained historical templates under `results/shared/internal/`. Added deterministic five-budget targeting, two readable figures, and tests. Rewrote the README as the final academic report, linked course concepts and all 20 predictors’ availability, and retained executable developer examples. Added isolated reproduction, pinned-dependency cleanup, portable notebook outputs and lightweight CI.
 
-17 files modified; 23 added; no tracked files removed or moved. Detailed machine-readable evidence is in [reproduction_validation.json](reports/reproduction_validation.json).
+The original cleanup changed 17 files and added 23; no tracked files were removed or moved. This inventory describes PR #3. Subsequent documentation polish updates the research rationale, pinned-install guidance, checksum location and publication status without altering model fitting, notebooks or numerical artifacts. Detailed machine-readable evidence is in [reproduction_validation.json](reports/reproduction_validation.json).
 
 | Change | File |
 | --- | --- |
@@ -89,7 +90,7 @@ The full run independently downloaded the official nested UCI CSV, executed Stev
 
 The three display notebooks were also genuinely executed against unchanged published artifacts in a separate clean copy: Andy 1.067 s (6 code cells), Lucas 1.075 s (4), Bobby 0.971 s (11). Steven’s workflow executed 7 code cells. All four saved notebooks retain their figures/tables and have zero error outputs; execution counts were produced by real kernels. Re-execution removed a personal absolute output path and obsolete editor-specific viewer payloads.
 
-Tested environment: macOS 27.3 ARM64, Python 3.13.1, NumPy 2.3.5, pandas 2.2.3, SciPy 1.16.3, scikit-learn 1.7.2 and XGBoost 3.4.1. All installed versions and measured checks are recorded in the JSON evidence. Direct pins were retained; only duplicate certifi was removed. GitHub-hosted CI is a separate check visible on the review PR.
+Tested environment: macOS 27.3 ARM64, Python 3.13.1, NumPy 2.3.5, pandas 2.2.3, SciPy 1.16.3, scikit-learn 1.7.2 and XGBoost 3.4.1. All installed versions and measured checks are recorded in the JSON evidence. Direct pins were retained; only duplicate certifi was removed. GitHub-hosted CI is a separate check; the merged-main receipt below links its completed run.
 
 ## Verified numerical results
 
@@ -140,6 +141,23 @@ These are reviewer assessments, not a guarantee of the instructor’s grade. The
 - [x] Clean environment, full workflows, notebooks, links and expanded tests checked.
 - [x] Original versus reproduced leakage values disclosed without overwriting presented results.
 - [x] Diff and secret/raw/local-artifact exclusion reviewed.
-- [ ] Team reviews the cleanup pull request and its CI checks.
-- [ ] Team resolves or explicitly accepts the leakage-forest replication limitation, then merges the reviewed PR.
-- [ ] Verify the public main branch shows the final documentation, then submit the repository link by December 16, 2026.
+- [x] Team reviewed and approved PR #3; both pre-merge CI checks passed.
+- [x] Team explicitly accepted the leakage-forest replication limitation and authorized the standard merge.
+- [x] All 40 changed files, four commits and unchanged numerical artifacts were verified on merged main; all 80 tests and post-merge CI passed.
+- [x] Unauthenticated checks returned HTTP 200 for the public repository and final README; main is the public default branch.
+- [ ] Submit the repository link by December 16, 2026.
+
+## Merged-main acceptance receipt
+
+The checks below were run against merge commit `88323a027a07a49a915ea1c05b1c722606537190`, after PR #3 merged. They supplement the original experimental audit above.
+
+| Check | Actual outcome |
+| --- | --- |
+| Merge and history | Standard two-parent merge; all four cleanup commits remain ancestors |
+| File integration | All 40 changed files integrated; complete tree equals approved head `d56a3334b32c6fd029e917373138e78bc70a02fc` |
+| Full saved-result verification | 80 tests passed in 23.574 s, complete verification 47.13 s |
+| Published artifacts | Metric/targeting recomputation passed; published artifacts unchanged and checkout clean after tests |
+| Main-branch CI | [Verify published results, run 48470500904](https://github.com/stevenhu913/Datasci347_FinalProject/actions/runs/48470500904): completed successfully |
+| Public access | Repository, metadata and main README returned HTTP 200 without authentication; README bytes matched the verified checkout |
+
+The team’s acceptance of the forest limitation is a submission decision, not evidence that the discrepancy has been solved. Original experiment values, the new-run difference and the fixed-configuration check remain disclosed above. No course-platform submission was performed.
