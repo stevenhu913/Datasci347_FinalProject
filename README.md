@@ -27,6 +27,8 @@ We ask:
 2. How much does unavailable duration inflate performance, and does the conclusion depend on the model-selection metric?
 3. Does ranking remain useful on later records and when only a fraction of historical contacts can be selected?
 
+Logistic regression provides a regularized linear baseline with conditional coefficient interpretations. Random Forest can capture nonlinear relationships and interactions through independently fitted bootstrap trees; XGBoost tests whether sequential, regularized tree fitting adds useful ranking performance. The mix of numerical and categorical bank records suits these tabular methods. Shared test records and training-only model selection make their comparison meaningful; additional complexity is useful only if held-out performance improves.
+
 Moro, Cortez and Rita (2014) already studied bank telemarketing prediction, targeting and rolling-window evaluation. UCI also warns about duration. We do not introduce a new algorithm or claim superiority over studies with different data and protocols. Our extensions bring information availability, sentinel-quality checks, selection-metric comparisons, chronological validation and fixed-budget targeting into one reproducible project. The [course connections](reports/course_connections.md) explain how the methods address these questions.
 
 ## Experimental Setup

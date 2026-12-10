@@ -21,4 +21,4 @@ Call duration is excluded. Other input availability has not been verified as-of 
 
 ## Reproduction
 
-Run `python -m src.lucas.xgboost_temporal --protocol both` from the repository root.
+Run `python -m src.lucas.xgboost_temporal --protocol both --output-dir work/lucas-reproduction` from the repository root. Choose a new output directory for each run; existing prediction exports are protected.

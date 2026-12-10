@@ -8,8 +8,9 @@ With the pinned [environment](requirements.txt) installed, run:
 
 ```bash
 python -m src.reproduce verify --output-dir work/verification
-python -m unittest discover -s tests -v
 ```
+
+This command also runs the complete automated test suite; a second test invocation is unnecessary. To run only the tests after acquiring the data, use `python -m unittest discover -s tests -v`.
 
 Verification recomputes held-out metrics and contact-budget results from committed predictions, compares canonical outputs, checks the official raw checksum and manifest/CV contracts, and runs the automated tests. Initial verification may acquire the ignored official dataset if absent. Neither path tunes models on test outcomes. The [acceptance audit](FINAL_SUBMISSION_AUDIT.md) records actual commands, test counts, environment, times and any remaining blockers.
 

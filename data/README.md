@@ -27,8 +27,10 @@ members, and records acquisition metadata alongside the ignored raw files.
 Every load verifies the raw bytes against the committed provenance before
 assigning source row IDs. A mismatch is rejected. Existing provenance and split
 assignments are never regenerated or overwritten; an existing CSV's origin is
-not inferred. See [the shared handoff](../HANDOFF.md) for the exact checksum and
-validated experiment interfaces.
+not inferred. The expected CSV SHA-256 is
+`74adfc578bf77a7ff4bb1ba4a9f8709d9e3c6907342959c2c8416847e0afb4d8`,
+also recorded in [data_provenance.json](../results/shared/data_provenance.json).
+See [the shared handoff](../HANDOFF.md) for validated experiment interfaces.
 Downloading data requires internet access to UCI; installation requires package
 access. The pinned certifi CA bundle validates HTTPS certificates independently
 of a machine's Python certificate setup.
