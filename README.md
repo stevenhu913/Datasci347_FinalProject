@@ -11,11 +11,11 @@ Emory DATASCI 347, Fall 2026
 | Lucas Huang | XGBoost and chronological generalization |
 | Bobby Hu | Information leakage, bootstrap evaluation, results integration and contact-budget targeting |
 
-**Start here:** [reproduction guide](#reproduction-guide), [repository navigation](#repository-navigation), [completed experiment handoff](HANDOFF.md), and [final acceptance audit](FINAL_SUBMISSION_AUDIT.md).
+[Results](#results) · [Reproduction guide](#reproduction-guide) · [Repository navigation](#repository-navigation) · [Course connections](reports/course_connections.md)
 
 ## Abstract
 
-Banks have limited telephone-marketing resources and want to identify likely term-deposit subscribers. We study 41,188 UCI Bank Marketing records using logistic regression, Random Forest and XGBoost. The models share fixed partitions and training-fold preprocessing. Duration-free tree ensembles modestly improve random-holdout ranking over logistic regression, but XGBoost provides no clear improvement over Random Forest. Including completed-call duration substantially inflates apparent pre-call performance. Independently tuned chronological XGBoost has lower ROC-AUC on later records despite higher average precision, which is affected by the changed subscription rate. Ranking saved duration-free predictions also concentrates observed subscribers within fixed historical contact budgets. These are retrospective findings from one bank. Remaining predictor availability, customer independence and prospective performance require verification.
+If a bank can call only one in ten customers, how many likely subscribers can it reach using information available before the call? We compared logistic regression, Random Forest and XGBoost on 41,188 UCI Bank Marketing records. Including call duration, which is unknown when choosing whom to call, raised logistic regression’s average precision from 0.425 to 0.587. Without duration, Random Forest and XGBoost performed similarly on a random holdout. The forest’s top 824 records contained 410 of 928 subscribers, compared with about 93 expected under random selection. On later records, XGBoost’s ROC-AUC fell from 0.787 to 0.668. These estimates describe historical contacts at one bank. Using the rankings in a new campaign would require checking when the remaining inputs become available and testing the policy prospectively.
 
 ## Introduction
 
@@ -37,7 +37,7 @@ Moro, Cortez and Rita (2014) already studied bank telemarketing prediction, targ
 
 **Partitions.** The committed [manifest](results/shared/split_manifest.csv) fixes seed-347 stratified random training/test assignments of 32,950/8,238 records, with 928 test subscribers. Random tuning uses five shared stratified folds. Chronological evaluation independently trains on the earliest 32,950 source records and tests on the last 8,238, using five expanding forward-chaining folds within its training partition. Source order is preserved without inventing dates or campaign boundaries. Random training contains some chronological-test observations, so fits, preprocessing and tuning decisions cannot transfer between protocols.
 
-**Preprocessing.** Each fold fits its own numerical standardization and one-hot encoding. The alphabetically first training category is omitted; literal `unknown` categories remain, and unseen categories encode to zero indicators. The [LR settings](results/steven/model_parameters.json) record reference categories. We retain all records, including numerical extremes and 12 excess exact duplicates. A full-file audit finds 4,110 records with `pdays=999` despite recorded previous contacts. We represent recorded days and the sentinel separately; the sentinel flag does not mean confirmed absence of previous contact. These transformations produce 54 inputs with duration and 53 without it.
+**Preprocessing.** Each fold fits its own numerical standardization and one-hot encoding. The alphabetically first training category is omitted; literal `unknown` categories remain, and unseen categories encode to zero indicators. The [LR settings](results/steven/model_parameters.json) record reference categories. We retain all records, including numerical extremes and 12 excess exact duplicates. Of the 5,625 records with previous contacts, 4,110 (73.1%) have `pdays=999`. Reading that code as “never contacted” would contradict the recorded history for most of this group. We represent recorded days and the sentinel separately; the sentinel flag does not mean confirmed absence of previous contact. These transformations produce 54 inputs with duration and 53 without it.
 
 **Models and training selection.** The primary models maximize mean training-validation **average precision (AP)**. The [feature-availability audit](reports/feature_availability.md) explains why duration exclusion alone does not establish deployment readiness.
 
@@ -81,7 +81,7 @@ All trained models below exclude duration and use identical test records. The [c
 | Random Forest | 0.7870 | 0.4469 | 10.15% | 24.35% |
 | XGBoost | 0.7868 | 0.4454 | 10.26% | 22.84% |
 
-Tree ensembles improve ranking modestly over LR. RF and XGBoost are very similar; these differences from one holdout do not establish statistical superiority. RF's improved training fit is not the explanation: tuning raises its training error from 0.50% to 9.19% while improving test AP from 0.379 to 0.447.
+Both ensembles improve modestly on logistic regression. Their AP scores differ by only 0.0015 on this holdout, too little evidence to declare a winner. Tuning the forest raised training error from 0.50% to 9.19% while improving test AP from 0.379 to 0.447, consistent with reduced overfitting.
 
 ### Later records are a harder generalization test
 
@@ -101,6 +101,30 @@ The [targeting analysis](reports/targeting_results.md) ranks existing duration-f
 RF captures 44.18% of observed subscribers at this budget. At 20%, it selects 578 subscribers among 1,648 records. [All five predetermined budgets](results/bobby/targeting/targeting_budget_results.csv) use `ceil(budget × n)` and report contact count, subscriber capture, precision, expected random capture and lift. This is retrospective enrichment among historically contacted records, not causal marketing lift, extra subscriptions, profitability or outcomes among previously uncontacted customers.
 
 ![Observed subscribers selected at the 10% historical contact budget](results/bobby/targeting/figures/targeting_10_percent.png)
+
+**Does the same budget work on later records?** In an exploratory check, we applied the same 10% rule to each independently tuned XGBoost model. The top 824 records contained 407 of 928 subscribers on the random holdout (43.86%) and 385 of 2,540 on the chronological holdout (15.16%). The counts look similar, but the later holdout had many more subscribers. Relative to random selection within each holdout, the rankings concentrated subscribers by 4.38× and 1.52× respectively. The populations and model settings both changed, so this comparison cannot isolate the effect of time.
+
+<details>
+<summary>Recompute subscriber capture and lift from the saved predictions</summary>
+
+Run this Python example from the repository root after installing the dependencies.
+
+```python
+import pandas as pd
+
+for split in ("random", "chronological"):
+    path = f"results/lucas/{split}/xgb_no_duration_{split}_no_duration_predictions.csv"
+    scores = pd.read_csv(path).sort_values(
+        ["predicted_probability", "row_id"], ascending=[False, True]
+    )
+    selected = scores.head((len(scores) + 9) // 10)
+    hits = selected.true_label.sum()
+    total = scores.true_label.sum()
+    lift = selected.true_label.mean() / scores.true_label.mean()
+    print(split, len(selected), f"{hits}/{total}", f"{hits / total:.2%}", f"{lift:.2f}×")
+```
+
+</details>
 
 ## Supplementary Results
 
@@ -142,9 +166,11 @@ Duration-free models can rank observed subscribers above a constant-score baseli
 
 ## Reproduction guide
 
-Use Python 3.13. Initial dependency installation and official data acquisition require internet access. Run from a fresh clone:
+Use Python 3.13. Initial dependency installation and official data acquisition require internet access. Start in the directory where you want to clone the repository.
 
 ```bash
+git clone https://github.com/stevenhu913/Datasci347_FinalProject.git
+cd Datasci347_FinalProject
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
@@ -160,7 +186,7 @@ python -m src.reproduce full --output-root work/full-reproduction --jobs 4
 
 Use a new, empty output root. Full reproduction acquires and checksum-verifies the official dataset, copies the project into an isolated `project/` directory, executes Steven's notebook workflow, reruns Andy/Lucas/Bobby through their supported source workflows, and regenerates integration and targeting. The other three display notebooks retain their original executed outputs; this command does not claim to re-execute them. Logs, per-step timing and environment details are recorded under the output root. An optional `--raw-data /path/to/bank-additional-full.csv` supplies an existing official-checksum-validated CSV. Never change the checksum to accept modified data.
 
-The member commands and output contracts are documented in [HANDOFF.md](HANDOFF.md). Original member CLIs may write into the current checkout; the project-level full command isolates those writes. Model fitting can take several minutes and floating-point/platform differences may slightly affect probabilities or threshold ties. The [final acceptance audit](FINAL_SUBMISSION_AUDIT.md) distinguishes saved-artifact verification from experiments actually rerun, with actual test counts and execution times. Full reproduction status is determined by that audit, not by the presence of a command example. The [GitHub Actions workflow](.github/workflows/verify.yml) runs automated verification without expensive model retraining.
+The member commands and output contracts are documented in [HANDOFF.md](HANDOFF.md). Original member CLIs may write into the current checkout; the project-level full command isolates those writes. Model fitting can take several minutes and floating-point/platform differences may slightly affect probabilities or threshold ties. The [final acceptance audit](FINAL_SUBMISSION_AUDIT.md) distinguishes saved-artifact verification from experiments actually rerun, with actual test counts and execution times. The [GitHub Actions workflow](.github/workflows/verify.yml) runs automated verification without expensive model retraining.
 
 ## Repository navigation
 

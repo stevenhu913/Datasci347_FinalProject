@@ -1,8 +1,8 @@
-# Final submission acceptance audit
+# Experimental verification for PR #3
 
-DATASCI 347 · original experimental audit December 9, 2026; publication status updated December 10, 2026 · submission deadline December 16, 2026.
+DATASCI 347 · December 9–10, 2026
 
-**Outcome:** the reviewed cleanup was merged into public main through PR #3, and merged-main verification passed. The team explicitly accepted the disclosed exact-replication limitation in the separate leakage forests; the discrepancy remains unresolved and documented. All primary prediction exports and original reported results are preserved. The repository is ready for course submission; the course link has not been submitted on the team’s behalf.
+This audit covers the experiments and merge checks for PR #3. All primary prediction files reproduced exactly in the recorded run. The separate Random Forest leakage experiment produced different results on retraining. Both sets of estimates and the investigation appear below.
 
 ## Revision and preservation
 
@@ -122,31 +122,6 @@ A supplementary, predefined fixed-configuration audit used the original 300-tree
 
 All local Markdown paths and heading anchors pass automated checks; notebook-relative links were also checked. The final diff was reviewed, including genuine notebook output changes. No raw data, environment directories, cache files, credentials or private-key/token patterns are included in the change set. The only path-pattern match in Python source is a test that rejects personal absolute paths. All original member result files remain byte-for-byte unchanged except the three explicitly replaced comparison/compatibility tables. No model algorithms or primary tuning grids were rewritten.
 
-## Official-rubric assessment
-
-| Criterion (equal weight) | Assessment | Evidence and remaining risk |
-| --- | --- | --- |
-| DATASCI 347 relevance | Good | LR/L2, shared CV and held-out evaluation, confusion/ranking metrics, trees/bagging/OOB, boosting, bias–variance analysis and paired-bootstrap SEs are used in code and linked in the course mapping. |
-| Documentation and repository structure | Good | Required academic sections, canonical artifacts, modular member code, safe reproduction, executed notebooks, 80-test validation and explicit provenance. Exact original leakage-forest replication is a disclosed limitation. |
-| Meaningful extensions | Good | Prediction-time availability, selection-metric comparison, sentinel diagnosis, chronological validation and fixed-budget decisions extend basic classifier comparison. Prior work is acknowledged; no algorithmic invention is claimed. |
-
-These are reviewer assessments, not a guarantee of the instructor’s grade. The material remaining concern is the unresolved exact reproduction of Bobby’s forests. Broader research limits include one bank, missing customer IDs/timestamps/as-of snapshots, one holdout per protocol, correlated predictors and no causal/prospective validation. The ten-feature conservative candidate is defined but untrained.
-
-## Final submission checklist
-
-- [x] Latest main fetched before branch creation; all four contributions preserved.
-- [x] Completed comparisons and targeting are prediction-validated and reproducible.
-- [x] README follows the requested academic organization with a reproduction guide.
-- [x] Course-method and all-predictor availability audits are linked.
-- [x] Clean environment, full workflows, notebooks, links and expanded tests checked.
-- [x] Original versus reproduced leakage values disclosed without overwriting presented results.
-- [x] Diff and secret/raw/local-artifact exclusion reviewed.
-- [x] Team reviewed and approved PR #3; both pre-merge CI checks passed.
-- [x] Team explicitly accepted the leakage-forest replication limitation and authorized the standard merge.
-- [x] All 40 changed files, four commits and unchanged numerical artifacts were verified on merged main; all 80 tests and post-merge CI passed.
-- [x] Unauthenticated checks returned HTTP 200 for the public repository and final README; main is the public default branch.
-- [ ] Submit the repository link by December 16, 2026.
-
 ## Merged-main acceptance receipt
 
 The checks below were run against merge commit `88323a027a07a49a915ea1c05b1c722606537190`, after PR #3 merged. They supplement the original experimental audit above.
@@ -159,5 +134,3 @@ The checks below were run against merge commit `88323a027a07a49a915ea1c05b1c7226
 | Published artifacts | Metric/targeting recomputation passed; published artifacts unchanged and checkout clean after tests |
 | Main-branch CI | [Verify published results, run 48470500904](https://github.com/stevenhu913/Datasci347_FinalProject/actions/runs/48470500904): completed successfully |
 | Public access | Repository, metadata and main README returned HTTP 200 without authentication; README bytes matched the verified checkout |
-
-The team’s acceptance of the forest limitation is a submission decision, not evidence that the discrepancy has been solved. Original experiment values, the new-run difference and the fixed-configuration check remain disclosed above. No course-platform submission was performed.

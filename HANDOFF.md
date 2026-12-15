@@ -72,6 +72,6 @@ The executable [developer API examples](reports/developer_framework.md) preserve
 
 Only XGBoost has a completed chronological experiment. Different population prevalence and selected settings complicate cross-protocol AP comparisons. Bootstrap SEs hold fitted models fixed and are not confidence intervals. LR coefficients are conditional regularized associations. RF grouped Gini importance and XGBoost encoded normalized average gain are different quantities. Historical targeting is not causal lift or verified future sales.
 
-## Submission status
+## Further reading
 
-The final deadline in the official guidelines is December 16, 2026. Review [FINAL_SUBMISSION_AUDIT.md](FINAL_SUBMISSION_AUDIT.md) for the actual acceptance outcome and remaining submission steps. The course-method mapping is in [course_connections.md](reports/course_connections.md); original member notebooks and reports remain attributed to their authors.
+The [experimental audit](FINAL_SUBMISSION_AUDIT.md) documents the verification environment and the difference observed when retraining the separate leakage forests. The [course connections](reports/course_connections.md) link each method to its implementation and results.

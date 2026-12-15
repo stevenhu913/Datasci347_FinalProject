@@ -30,7 +30,3 @@ The project extends the standard fitting exercise in five concrete ways:
 5. **A decision under a budget.** [Targeting](targeting_results.md) translates fixed held-out rankings into predetermined contact fractions without retraining or choosing a favorable test threshold.
 
 These are methodological and practical extensions. UCI already warns about duration, and Moro et al. (2014) already investigate prediction, targeting and temporal evaluation. Our work is an undergraduate empirical comparison using shared artifacts, not the invention of leakage analysis, boosting or bank targeting.
-
-## Relation to the official assessment
-
-The [official project guidelines](https://docs.google.com/document/d/1DwONQ-F60IPUglpuqEIstMyX9YBNX1BJjLjb10ClsWk/edit) assign equal weight to course relevance, documentation/code structure and meaningful extensions. The method-to-evidence table supports the first criterion. The [README](../README.md), [handoff](../HANDOFF.md), validated source modules and reproduction commands support the second. The five extensions above support the third. The [final acceptance audit](../FINAL_SUBMISSION_AUDIT.md) gives the evidence-based Good/Average/Below Average assessment and any remaining limitations; it does not guarantee an instructor grade.
