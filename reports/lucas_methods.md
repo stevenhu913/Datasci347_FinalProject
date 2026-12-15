@@ -69,7 +69,7 @@ Importantly, chronological AP (**0.4631**) is numerically higher than random AP 
 
 ![Chronological precision–recall curve](../results/lucas/chronological/precision_recall.png)
 
-### 3.3 Comparison with teammates' models
+### 3.3 Comparison on the random holdout
 
 For the **matched random test protocol using the duration-excluded features**, the team's published results are:
 
@@ -119,7 +119,7 @@ In the random-split model, `nr_employed` had the highest XGBoost built-in featur
 
 ## 5. Conclusion
 
-XGBoost achieved performance comparable to a tuned random forest on the team's conventional random holdout and slightly exceeded the duration-excluded logistic regression baseline. However, predicting later observations was more difficult: chronological ROC-AUC fell to **0.6683**, and recall at the fixed 0.5 threshold was only **7.40%**. The sharp change in subscription prevalence makes clear why random-holdout scores alone are insufficient for judging usefulness in future marketing settings. Together, these results support reporting temporally appropriate validation, multiple metrics, and careful feature-availability limitations when developing predictive targeting models.
+On the random holdout, XGBoost and Random Forest ranked customers about equally well. On the later records XGBoost’s ROC-AUC fell to 0.6683. At a cutoff of 0.5 it identified only 188 of 2,540 subscribers. The higher average precision on that sample is easy to misread because the subscription rate had nearly tripled.
 
 ## 6. Reproduction
 
@@ -130,7 +130,7 @@ python -m pip install -r requirements.txt
 python -m src.lucas.xgboost_temporal --protocol both --output-dir work/lucas-reproduction
 ```
 
-The requirements file already pins XGBoost and the other dependencies used in the acceptance checks. The final command uses a **new output directory**, because the experiment intentionally prevents overwriting previously saved prediction files. To inspect the original published outputs, see `results/lucas/random/`, `results/lucas/chronological/`, and `results/lucas/REPORT_AFTER_RUNNING.md`. The executed notebook is at `notebooks/lucas_xgboost_temporal.ipynb`. The team's shared experiment manifest, validation conventions, and dataset integrity checks are described in `HANDOFF.md`.
+Choose a new output directory for each run. Compare the new scores with the [published results](../results/lucas/REPORT_AFTER_RUNNING.md) or inspect the [notebook](../notebooks/lucas_xgboost_temporal.ipynb). The [reproduction guide](../REPRODUCING.md) covers the full project.
 
 ## 7. References
 

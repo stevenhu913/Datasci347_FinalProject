@@ -1,4 +1,4 @@
-"""One-command reproduction, including actual notebook execution."""
+"""One-command reproduction, including notebook execution."""
 import os
 import argparse
 from pathlib import Path
@@ -46,42 +46,35 @@ def main(argv=None):
     nb=nbf.v4.new_notebook()
     def md(s):nb.cells.append(nbf.v4.new_markdown_cell(s))
     def code(s):nb.cells.append(nbf.v4.new_code_cell(s))
-    md('# Bank Marketing: Data Exploration and Logistic Regression\n\nSteven Hu - DATASCI 347. '
-       'This notebook executes the real-data analysis using reusable functions in `src/`. '
-       'Use the project root or the notebooks folder as your working directory. '
-       'The duration-inclusive model is a retrospective diagnostic only.')
+    md("""# Bank marketing and logistic regression
+
+Steven Hu · DATASCI 347
+
+Can we identify likely subscribers without knowing how long the call lasted? I compared logistic regression with and without call duration on the same test records.""")
     code('from pathlib import Path\nimport sys\nroot = Path.cwd()\nif not (root / "src").exists():\n    root = root.parent\nassert (root / "src").exists(), "Run from project root or notebooks/"\nif str(root) not in sys.path:\n    sys.path.insert(0, str(root))\nimport pandas as pd\nfrom IPython.display import display, Image, Markdown\nfrom src.config import RESULTS, SHARED, FIGURES, REPORTS\nfrom src.steven.workflow import run_analysis')
-    md('## Setup and complete experiment\n\nThe workflow validates the exact UCI variant, preserves all observations, '
-       'loads committed seed-347 manifests, and restricts model-development EDA to random training rows. '
-       'Every CV fit includes its own preprocessing. C is selected using training AP; no test threshold tuning occurs. '
-       'The chronological manifest is handed to Lucas without fitting his models. '
-       'Run the following cell to regenerate the analysis, CSVs, figures, Markdown, and PDF.')
+    md("""## Fitting both models
+
+The next cell runs the analysis and replaces the local tables, plots and report. I used only the random training rows for the exploratory plots and chose C by five-fold average precision. Each fold learns its own scaling and category levels.""")
     code('verification = run_analysis()\nverification')
-    md('## Data audit and shared partitions\n\nThe raw file has 41,188 rows and 4,640 positives. '
-       'Unknown categories and 12 excess identical records remain. The sentinel pdays=999 becomes an indicator '
-       'and a separate recorded-days value; it is not a never-contacted flag. Figure 2 uses previous>0 for prior history. '
-       'The source-field discrepancy is preserved and exported; stable row IDs are excluded from predictors.')
+    md("""## Contact history
+
+Of the 41,188 records, 4,640 show a subscription. The history fields disagree on 4,110 rows where `pdays=999` but `previous>0`. I kept both values. Figure 2 counts a previous contact when `previous>0`.""")
     code('display(pd.read_csv(RESULTS / "audit_summary.csv"))\ndisplay(pd.read_csv(SHARED / "split_summary.csv"))\ndisplay(pd.read_csv(SHARED / "contact_history_crosstab.csv"))\ndisplay(pd.read_csv(SHARED / "data_dictionary.csv"))')
-    md('## Training EDA\n\nCounts accompany subgroup rates; asterisks flag n < 100. '
-       'Sequential blocks denote source position, not invented dates. Associations are descriptive. '
-       'Detailed numerical interpretations are generated from these same tables in the report below.')
+    md("""## Patterns in the training records
+
+Each group shows its sample size. An asterisk marks fewer than 100 contacts. The blocks in Figure 3 follow the original row order because the file lacks exact dates.""")
     code('for name in ["01_customer_profiles", "02_contact_history", "03_imbalance_duration_sequence", "04_quality_redundancy"]:\n    display(Image(filename=str(FIGURES / (name + ".png"))))\ndisplay(pd.read_csv(RESULTS / "eda_summary.csv"))')
-    md('## Logistic regression comparison\n\nSmaller C implies stronger L2 regularization. '
-       'CV classification error is zero-one loss at p > 0.5; AP is the selection metric. '
-       'CV SD describes fold variability rather than a confidence interval. The same validation and test rows '
-       'are used for both input sets. The majority baseline has zero recall despite high accuracy.')
+    md("""## Choosing the penalty
+
+Smaller C means stronger shrinkage. I selected C by mean validation AP, then evaluated both models at the same probability cutoff of 0.5. Notice how many subscribers the majority baseline misses despite its high accuracy.""")
     code('display(pd.read_csv(RESULTS / "logistic_cv_summary.csv"))\ndisplay(pd.read_csv(RESULTS / "logistic_metrics.csv"))\nfor name in ["05_roc_pr", "06_confusion_matrices"]:\n    display(Image(filename=str(FIGURES / (name + ".png"))))')
-    md('## Coefficients, interpretation, and limits\n\nNumerical coefficients refer to one training SD; categorical '
-       'coefficients compare to the first training category. Shrinkage and correlated economic predictors limit '
-       'magnitude comparisons. Duration-free does not establish deployment safety: contact plans, as-of counts, '
-       'economic release dates, and client snapshots require verification. This is not causal marketing lift.')
+    md("""## Coefficients
+
+For a numerical predictor, each coefficient refers to one training standard deviation. For a category, it compares that level with the omitted one. Several economic indicators move together, so the model can spread their association across coefficients.""")
     code('display(Image(filename=str(FIGURES / "07_coefficients.png")))\ndisplay(pd.read_csv(RESULTS / "logistic_coefficients.csv").query("model_id == \'lr_precall\'"))')
-    md('## Written results and conclusion\n\nThe following document is generated from the exported results. '
-       'All team models use the shared manifest, and integration and contact-budget analysis reuse saved held-out probabilities. '
-       'No GitHub changes occur during notebook execution.\n\n'
-       'The duration-free logistic baseline ranks historical contacts better than the constant classifier. '
-       'Duration-inclusive performance is a retrospective diagnostic. Feature availability and later-record '
-       'performance still need separate checks.')
+    md("""## Conclusion
+
+The model without duration missed most subscribers at the 0.5 cutoff. For a bank with a fixed number of calls, the next question is how many subscribers appear near the top of the ranking. The [budget comparison](../reports/targeting_results.md) uses the scores from this analysis.""")
     code('display(Markdown((REPORTS / "steven_results.md").read_text()))\nprint("Report PDF: reports/Steven_Analysis_Report.pdf")\nprint("Verification:", verification["status"])')
     nb.metadata={'kernelspec':{'display_name':'Python 3','language':'python','name':'python3'},
                  'language_info':{'name':'python','version':sys.version.split()[0]}}

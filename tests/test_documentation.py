@@ -34,14 +34,12 @@ def markdown_anchors(text):
 
 class DocumentationTests(unittest.TestCase):
     def test_python_examples_and_supplied_model_adapters(self):
-        # The substantive examples moved out of the final academic README into
-        # a linked developer reference; their old export/combination checks stay.
         namespace = {}
         previous = Path.cwd()
         try:
             os.chdir(ROOT)
             examples = 0
-            for filename in ['README.md', 'HANDOFF.md', 'reports/developer_framework.md']:
+            for filename in ['README.md', 'REPRODUCING.md', 'reports/developer_framework.md']:
                 blocks = re.findall(r'```python\n(.*?)```', (ROOT / filename).read_text(), re.S)
                 for index, block in enumerate(blocks):
                     examples += 1

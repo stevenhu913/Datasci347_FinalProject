@@ -1,8 +1,6 @@
-# Developer API examples
+# Loading splits and exporting predictions
 
-This page preserves useful export-adapter examples from the original team handoff. All member analyses are now complete. These snippets demonstrate shared contracts without fitting a model; they are exercised by the documentation tests. Use the [project reproduction workflow](../HANDOFF.md) for the final experiments and [canonical integration](../src/bobby/integration.py) for published tables.
-
-Run examples from the repository root after acquiring the official data. `load_experiment` verifies the raw checksum and reads the committed partitions; it does not fit an estimator.
+Run the examples from the repository root after [downloading the data](../REPRODUCING.md). The first example loads the random and chronological splits and checks that each chronological validation block follows its training rows.
 
 ```python
 from pathlib import Path
@@ -22,7 +20,7 @@ for fit, valid in ahead['cv']:
     assert fit.max() < valid.min()
 ```
 
-The next adapters accept an **already fitted** pipeline and one validation-metric row per fold for its selected configuration. A fresh pipeline must have been trained only on the declared protocol's training observations. No test-informed threshold or hyperparameter selection is permitted. Export refuses an existing filename.
+For each split, pass the fitted model, its selected settings and one validation row per fold. Use a fresh output directory. The exporter rejects an existing filename.
 
 ```python
 def export_andy(fitted_pipeline, selected_cv_metrics, selected_parameters, output_dir):
@@ -57,7 +55,7 @@ def replace_result_in_memory(result_path, model_id, protocol='random'):
     return combine_results(tables, protocol=protocol)
 ```
 
-The in-memory example explicitly replaces a declared model row and validates the combined protocol; it does not write canonical files or manufacture provenance. Production integration recomputes metrics from the contributor predictions and keeps source metadata.
+`replace_result_in_memory` lets you compare a new result without changing the saved files. The [integration script](../src/bobby/integration.py) rebuilds the published tables from each model’s predictions.
 
 ## Metric and prediction contract
 
