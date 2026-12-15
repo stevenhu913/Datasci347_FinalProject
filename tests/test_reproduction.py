@@ -76,6 +76,16 @@ class ReproductionTests(unittest.TestCase):
             self.assertTrue((project / 'results/shared/split_manifest.csv').exists())
             self.assertEqual(source_artifact_hashes(root), before)
 
+    def test_full_workspace_preserves_static_note_but_clears_generated_results(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = fixture(directory)
+            note = Path('results/bobby/INTEGRATION_COMPATIBILITY.md')
+            (root / note).write_text('Static documentation\n')
+            _, project = prepare_full_workspace(root / 'work/full', root=root)
+            self.assertEqual((project / note).read_bytes(), (root / note).read_bytes())
+            self.assertFalse((project / 'results/bobby/saved.csv').exists())
+            self.assertTrue((root / 'results/bobby/saved.csv').is_file())
+
     def test_supplied_raw_cache_requires_matching_official_checksum(self):
         with tempfile.TemporaryDirectory() as directory:
             root = fixture(directory)
@@ -91,13 +101,38 @@ class ReproductionTests(unittest.TestCase):
 
     def test_orchestration_uses_existing_clis_and_complete_grid(self):
         commands = dict(step_commands(Path('/portable/run/project'), jobs=3))
-        self.assertEqual(list(commands), ['acquire_data', 'steven', 'andy', 'lucas', 'bobby',
+        self.assertEqual(list(commands), ['acquire_data', 'steven', 'sensitivity', 'andy', 'lucas', 'bobby',
                                           'integration', 'targeting', 'verification'])
         self.assertIn('src.steven.run', commands['steven'])
+        self.assertNotIn('--in-process', commands['steven'])
+        offline = dict(step_commands(Path('/portable/run/project'), in_process=True))
+        self.assertIn('--in-process', offline['steven'])
+        self.assertIn('src.sensitivity', commands['sensitivity'])
         self.assertIn('--retune', commands['bobby'])
         self.assertEqual(commands['andy'][-1], '3')
         self.assertIn('both', commands['lucas'])
         self.assertNotIn(str(ROOT), ' '.join(commands['verification']))
+
+    def test_socket_free_execution_keeps_rich_output_and_propagates_errors(self):
+        code = """
+import nbformat as nb
+from src.steven.run import execute_in_process
+book = nb.v4.new_notebook(cells=[
+    nb.v4.new_code_cell("from IPython.display import display, Markdown; n = 7"),
+    nb.v4.new_code_cell("display(Markdown(str(n))); print(n + 2)"),
+])
+execute_in_process(book)
+assert [c.execution_count for c in book.cells] == [1, 2]
+assert book.cells[1].outputs[0].data['text/markdown'] == '7'
+assert book.cells[1].outputs[1].text.strip() == '9'
+try:
+    execute_in_process(nb.v4.new_notebook(cells=[nb.v4.new_code_cell("1/0")]))
+except ZeroDivisionError:
+    pass
+else:
+    raise AssertionError("The cell exception was lost")
+"""
+        subprocess.run([sys.executable, '-c', code], cwd=ROOT, check=True, timeout=30)
 
     def test_step_records_actual_exit_status_timing_and_log(self):
         with tempfile.TemporaryDirectory() as directory:

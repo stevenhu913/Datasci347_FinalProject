@@ -41,11 +41,19 @@ The ordered definitions are in [feature_sets.json](../results/shared/feature_set
 | --- | ---: | --- |
 | `full` | 20 | Completed LR/RF retrospective diagnostics including duration |
 | `no_duration` | 19 | Completed primary LR/RF/XGBoost comparisons; remaining availability unverified |
-| `conservative_precall_candidate` | 10 | Defined candidate only; **not trained or evaluated** |
+| `conservative_precall_candidate` | 10 | Exploratory logistic regression with the same random split and fixed `C=1` |
 
 The conservative candidate retains age, occupation, marital status, education, credit-default status, housing/personal loans, recorded recency, previous-contact count and previous-campaign outcome. It excludes duration, recorded contact channel/month/weekday, current-campaign count and all five economic indicators. The retained fields still need valid pre-call snapshots and the sentinel audit.
 
-The existing `make_preprocessor(include_duration=...)` implements full/no-duration inputs and yields 54/53 transformed columns for the published fits. It does not implement the reduced candidate. A future candidate sensitivity experiment would need an appropriate transformer and a predefined, training-only protocol before fitting. No candidate accuracy, AP, AUC, targeting or deployment result is claimed here.
+### What happens if the bank cannot use the nine uncertain inputs?
+
+We revisited the ten fields listed before this check in the [feature definitions](../results/shared/feature_sets.json). The primary results were already known. This is an exploratory sensitivity analysis on the original random holdout, with no independent new test sample.
+
+We fixed L2 logistic regression at `C=1`, the training-CV choice for both original logistic fits. The [reduced transformer](../src/preprocessing.py) uses the same training-only scaling, recency split and categorical encoding on the ten retained inputs. We fitted it on the same 32,950 training records with no additional tuning. We then ranked the same 8,238 test records by score, breaking ties by ascending row ID.
+
+Removing the nine inputs together lowered average precision from 0.425 to 0.305 and reduced the number of subscribers in the top 824 from 383 to 290. The smaller model still selected 3.12 times as many subscribers as expected under random selection. This comparison measures the joint contribution of the excluded variables under this model. It cannot tell which variables would actually be unavailable or how much any single field contributed.
+
+See the [comparison](../results/steven/sensitivity/comparison.csv), [held-out scores](../results/steven/sensitivity/predictions.csv) and [implementation](../src/sensitivity.py). To repeat only this analysis from the repository root, run `python -m src.sensitivity --output-dir work/feature-check` with a new output directory. This uses the published 19- and 20-input fits and retrains the ten-input model. The full workflow regenerates all three.
 
 ## What the current results establish
 

@@ -11,35 +11,44 @@ Emory DATASCI 347, Fall 2026
 | Lucas Huang | XGBoost and chronological generalization |
 | Bobby Hu | Information leakage, bootstrap evaluation, results integration and contact-budget targeting |
 
-**Start here:** [reproduction guide](#reproduction-guide), [repository navigation](#repository-navigation), [completed experiment handoff](HANDOFF.md), and [final acceptance audit](FINAL_SUBMISSION_AUDIT.md).
+[Results](#results) · [Reproduction guide](#reproduction-guide) · [Repository navigation](#repository-navigation) · [Course connections](reports/course_connections.md)
 
 ## Abstract
 
-Banks have limited telephone-marketing resources and want to identify likely term-deposit subscribers. We study 41,188 UCI Bank Marketing records using logistic regression, Random Forest and XGBoost. The models share fixed partitions and training-fold preprocessing. Duration-free tree ensembles modestly improve random-holdout ranking over logistic regression, but XGBoost provides no clear improvement over Random Forest. Including completed-call duration substantially inflates apparent pre-call performance. Independently tuned chronological XGBoost has lower ROC-AUC on later records despite higher average precision, which is affected by the changed subscription rate. Ranking saved duration-free predictions also concentrates observed subscribers within fixed historical contact budgets. These are retrospective findings from one bank. Remaining predictor availability, customer independence and prospective performance require verification.
+If a bank can call only one customer in ten, how many subscribers can it identify? We studied 41,188 historical contacts. Among the top 824 of 8,238 test records, logistic regression identified 383 subscribers without call duration and 290 under stricter information limits. Random selection would average 93. The tree ensembles ranked slightly better than the 19-input logistic model. XGBoost’s advantage over random selection shrank on later records.
+
+![Observed subscribers selected at the 10% historical contact budget](results/bobby/targeting/figures/targeting_10_percent.png)
+
+*Random holdout. The three fitted models use all 19 duration-free inputs. Random selection is an expectation.*
 
 ## Introduction
 
-Our intended decision is whom to call before a campaign contact takes place. Only 4,640 of 41,188 records are positive, so an always-negative classifier achieves approximately 89% accuracy while identifying no subscribers. We therefore evaluate ranking, minority-class detection and contact budgets alongside classification error. Actual call duration is known only after the conversation and cannot support the intended pre-call decision.
+A bank must choose whom to call before it knows how long the conversation will last. Only 4,640 of 41,188 records show a term-deposit subscription. Predicting “no” every time would be 89% accurate and identify no subscribers. We therefore ask three questions.
 
-We ask:
+1. How many subscribers can the bank identify without information recorded during the call?
+2. Do tree ensembles improve enough on logistic regression to justify their complexity?
+3. Does a fixed call budget work as well on later records?
 
-1. Do flexible tree ensembles improve on an interpretable logistic baseline under matched evaluation?
-2. How much does unavailable duration inflate performance, and does the conclusion depend on the model-selection metric?
-3. Does ranking remain useful on later records and when only a fraction of historical contacts can be selected?
+Logistic regression gives an interpretable baseline. Random Forest allows interactions between customer history and campaign conditions. XGBoost fits trees sequentially to correct earlier errors. We compare all three on the same test records.
 
-Logistic regression provides a regularized linear baseline with conditional coefficient interpretations. Random Forest can capture nonlinear relationships and interactions through independently fitted bootstrap trees; XGBoost tests whether sequential, regularized tree fitting adds useful ranking performance. The mix of numerical and categorical bank records suits these tabular methods. Shared test records and training-only model selection make their comparison meaningful; additional complexity is useful only if held-out performance improves.
-
-Moro, Cortez and Rita (2014) already studied bank telemarketing prediction, targeting and rolling-window evaluation. UCI also warns about duration. We do not introduce a new algorithm or claim superiority over studies with different data and protocols. Our extensions bring information availability, sentinel-quality checks, selection-metric comparisons, chronological validation and fixed-budget targeting into one reproducible project. The [course connections](reports/course_connections.md) explain how the methods address these questions.
+Moro, Cortez and Rita (2014) studied targeting and rolling-window evaluation. UCI also flags duration as a source of leakage. Our [extension](reports/course_connections.md) measures how much ranking performance depends on nine additional fields with uncertain recording times. We also check a conflict in the contact history and compare the same budget across two validation designs.
 
 ## Experimental Setup
 
-**Data.** We use `bank-additional-full.csv`, with 20 original predictors and the binary subscription outcome. UCI describes records ordered from May 2008 to November 2010. There are 4,640 positive and 36,548 negative outcomes. Complete timestamps and unique customer identifiers are unavailable. Financial variables describe credit default and loans; this variant has no account-balance or income predictor. [Acquisition notes](data/README.md) identify the exact nested official file and verified SHA-256.
+**Data.** The [UCI Bank Marketing file](data/README.md) contains 20 predictors and a binary outcome, in source order from May 2008 to November 2010. Customer identifiers and exact timestamps are unavailable. We retain all 41,188 records, including 12 excess duplicates.
 
-**Partitions.** The committed [manifest](results/shared/split_manifest.csv) fixes seed-347 stratified random training/test assignments of 32,950/8,238 records, with 928 test subscribers. Random tuning uses five shared stratified folds. Chronological evaluation independently trains on the earliest 32,950 source records and tests on the last 8,238, using five expanding forward-chaining folds within its training partition. Source order is preserved without inventing dates or campaign boundaries. Random training contains some chronological-test observations, so fits, preprocessing and tuning decisions cannot transfer between protocols.
+**Validation.** A [fixed manifest](results/shared/split_manifest.csv) records both partitions. Each uses 32,950 training and 8,238 test rows.
 
-**Preprocessing.** Each fold fits its own numerical standardization and one-hot encoding. The alphabetically first training category is omitted; literal `unknown` categories remain, and unseen categories encode to zero indicators. The [LR settings](results/steven/model_parameters.json) record reference categories. We retain all records, including numerical extremes and 12 excess exact duplicates. A full-file audit finds 4,110 records with `pdays=999` despite recorded previous contacts. We represent recorded days and the sentinel separately; the sentinel flag does not mean confirmed absence of previous contact. These transformations produce 54 inputs with duration and 53 without it.
+| Design | Training and validation | Test subscribers |
+| --- | --- | ---: |
+| Random | Stratified split and five shared stratified folds, seed 347 | 928 (11.26%) |
+| Chronological | Earliest records and five expanding training windows, each validated on the next block | 2,540 (30.83%) |
 
-**Models and training selection.** The primary models maximize mean training-validation **average precision (AP)**. The [feature-availability audit](reports/feature_availability.md) explains why duration exclusion alone does not establish deployment readiness.
+Some later test records appear in the random training set. We therefore tuned and fitted chronological XGBoost independently.
+
+**Preprocessing.** Each fold learns scaling and one-hot encoding from its training rows. We omit the alphabetically first category, retain literal `unknown` values and encode unseen levels with all zeros. The [logistic regression (LR) settings](results/steven/model_parameters.json) record reference categories. Of the 5,625 records with previous contacts, 4,110 (73.1%) have `pdays=999`. Reading that code as “never contacted” would contradict the recorded history for most of this group. We encode recorded days and a separate flag for 999. The flag does not mean confirmed absence of prior contact. The original fits use 54 encoded inputs with duration and 53 without it.
+
+**Model selection.** We select each primary model by its mean **average precision (AP)** across the training folds. The [feature-availability audit](reports/feature_availability.md) explains why duration exclusion alone does not establish deployment readiness.
 
 | Method | Training search | Selected settings |
 | --- | --- | --- |
@@ -47,32 +56,44 @@ Moro, Cortez and Rita (2014) already studied bank telemarketing prediction, targ
 | Random Forest | 36 combinations: 100/300 trees; depth 8/16/unrestricted; leaf size 1/5/10; square root/50% of encoded features | 100 trees, depth 8, leaf size 10, 50% features, unweighted |
 | XGBoost | Four prespecified configurations, evaluated separately for each protocol | Random: 150 trees, depth 4, learning rate 0.05, child weight 5. Chronological: 150 trees, depth 2, learning rate 0.05, child weight 2 |
 
-The complete [XGBoost grid](src/lucas/xgboost_temporal.py) also fixes row/column subsampling at 0.85, L2 tree regularization at 1 and seed 347. Bobby's leakage experiment instead minimizes mean five-fold **classification error**, selecting settings separately for each feature set. It is reported separately from the AP-selected primary models.
+The complete [XGBoost grid](src/lucas/xgboost_temporal.py) also fixes row/column subsampling at 0.85, L2 tree regularization at 1 and seed 347.
 
-**Evaluation.** Positive labels use the fixed rule `p > 0.5`; a score exactly equal to 0.5 is negative. Error is the fraction misclassified; accuracy is one minus error. Precision measures subscribers among predicted positives, recall measures identified subscribers among actual subscribers, and F1 is their harmonic mean. ROC-AUC evaluates discrimination across thresholds. AP is recall-increment-weighted precision, not fixed-threshold precision or trapezoidal PR-AUC. Confusion counts accompany the [canonical comparisons](results/shared/model_comparison_random.csv). No threshold is chosen using test outcomes.
+**Evaluation.** AP summarizes precision as recall increases. ROC-AUC measures how often a subscriber outranks a nonsubscriber, with half credit for ties. We also report [confusion counts and classification metrics](results/shared/model_comparison_random.csv) at a fixed `p > 0.5` threshold. For budget decisions we rank scores directly.
 
-**Environment.** Original contributors captured different Python 3.13 patch versions with scikit-learn 1.7.2, NumPy 2.3.5 and pandas 2.2.3. [Requirements](requirements.txt) pin the libraries, including XGBoost 3.4.1 and matplotlib 3.10.7. Lucas's original installed version was not separately captured. The [acceptance audit](FINAL_SUBMISSION_AUDIT.md) records the environment, execution times and outcomes of the final clean-environment checks rather than assuming all original machines were identical.
+**Environment.** We used Python 3.13, scikit-learn 1.7.2, NumPy 2.3.5 and pandas 2.2.3. The [requirements](requirements.txt) include XGBoost 3.4.1. The [replication record](FINAL_SUBMISSION_AUDIT.md) compares macOS and Linux runs.
 
 ## Results
 
 ### Unavailable duration makes performance look better
 
-The AP-selected LR comparison changes ROC-AUC from 0.931 with duration to 0.773 without it, and AP from 0.587 to 0.425. Accuracy falls by only 1.21 percentage points, while recall falls by 18.53 points. Class imbalance therefore conceals substantial changes in ranking and subscriber detection. The [duration diagnostic table](results/shared/model_comparison_duration_diagnostics.csv) separates duration-inclusive results from the primary comparison.
+Removing duration from logistic regression reduced AP from 0.587 to 0.425 and [recall](results/shared/model_comparison_duration_diagnostics.csv) by 18.53 percentage points. Accuracy fell by only 1.21 points. The large majority of negative outcomes masks the loss in subscriber detection.
 
-Bobby's **CV-error-selected** ablation gives the following different, valid comparison:
+In a separate leakage experiment, Bobby minimized mean five-fold classification error for each feature set. Including duration also improved apparent performance under this rule.
 
 | Model family | Error without duration | Error with duration | Error reduction | Paired bootstrap SE |
 | --- | ---: | ---: | ---: | ---: |
 | Logistic regression | 10.25% | 9.20% | 1.04 percentage points | 0.23 percentage points |
 | Random Forest | 10.11% | 8.40% | 1.71 percentage points | 0.27 percentage points |
 
-The [bootstrap results](results/bobby/leakage_bootstrap.csv) use 1,000 paired test-row resamples with fitted models held fixed. These SEs quantify conditional test-sample variability, excluding refitting and model-selection uncertainty. They are not confidence intervals. Retuning can change other fitted settings as well as duration inclusion. Approximately 51% and 60% of the improvements over always predicting no disappear when duration is excluded. CV and out-of-bag evaluation cannot determine whether a supplied input exists at prediction time.
+The [paired bootstrap](results/bobby/leakage_bootstrap.csv) resampled the same test rows for both fits 1,000 times. Standard errors (SEs) exclude training and selection uncertainty. Settings other than duration can change during retuning. All differences use unrounded estimates.
 
-**Reproduction check.** The final clean-environment run reproduced all primary prediction files exactly. Bobby’s independently retuned forests differed: the duration-inclusive leaf setting changed, and the RF error reduction was 1.99 rather than 1.71 points. The table above preserves the original presented experiment. The [acceptance audit](FINAL_SUBMISSION_AUDIT.md) reports both runs and the remaining exact-replication limitation.
+A Linux refit reproduced Bobby’s published prediction file and the 1.71-point forest error reduction exactly. A macOS refit gave 1.99 points. The [replication record](FINAL_SUBMISSION_AUDIT.md) compares both runs.
+
+### How much signal remains under stricter information limits?
+
+We ran an exploratory follow-up using the ten fields listed in the original [feature definitions](results/shared/feature_sets.json). All three logistic fits use the same split, penalty setting (`C=1`) and budget of 824 records. The smaller model excludes contact channel, month, weekday, current-campaign count and five economic indicators whose availability at scoring time needs verification.
+
+| Logistic regression inputs | ROC-AUC | AP | Subscribers in top 824 |
+| --- | ---: | ---: | ---: |
+| 20 including completed-call duration, diagnostic only | 0.9311 | 0.5866 | 497 |
+| 19 excluding duration | 0.7725 | 0.4252 | 383 |
+| 10 customer and prior-campaign fields | 0.6818 | 0.3050 | 290 |
+
+The top 824 contained 93 fewer subscribers after we removed the nine fields together. Even under this restriction, the ranking captured 31.25% of observed subscribers with 10% of the records. This [sensitivity analysis](reports/feature_availability.md#what-happens-if-the-bank-cannot-use-the-nine-uncertain-inputs) reuses a previously examined holdout. The [comparison](results/steven/sensitivity/comparison.csv) measures joint predictive dependence on these fields. It cannot establish which ones the bank actually had at scoring time.
 
 ### Tree ensembles offer modest gains on the same random holdout
 
-All trained models below exclude duration and use identical test records. The [canonical random table](results/shared/model_comparison_random.csv) is the authoritative final comparison; contributor files retain the original experiments and provenance.
+The [primary comparison](results/shared/model_comparison_random.csv) uses the same random test records and excludes duration.
 
 | Model | ROC-AUC | AP | Test error | Recall at 0.5 |
 | --- | ---: | ---: | ---: | ---: |
@@ -81,15 +102,15 @@ All trained models below exclude duration and use identical test records. The [c
 | Random Forest | 0.7870 | 0.4469 | 10.15% | 24.35% |
 | XGBoost | 0.7868 | 0.4454 | 10.26% | 22.84% |
 
-Tree ensembles improve ranking modestly over LR. RF and XGBoost are very similar; these differences from one holdout do not establish statistical superiority. RF's improved training fit is not the explanation: tuning raises its training error from 0.50% to 9.19% while improving test AP from 0.379 to 0.447.
+Both ensembles improve modestly on logistic regression. Their AP scores differ by only 0.0015 on this holdout, too little evidence to declare a winner. Tuning the forest raised training error from 0.50% to 9.19% while improving test AP from 0.379 to 0.447, consistent with reduced overfitting.
 
 ### Later records are a harder generalization test
 
-Only XGBoost has completed chronological evaluation. Its independently tuned [chronological result](results/shared/model_comparison_chronological.csv) has ROC-AUC 0.6683 versus 0.7868 randomly. Subscription prevalence changes from 6.37% in chronological training to 30.83% in testing. Recall is 7.40%: 188 of 2,540 subscribers are identified at 0.5. AP rises numerically from 0.4454 to 0.4631, but AP depends on prevalence, so that increase does not demonstrate better generalization. Different populations and selected settings prevent attributing the whole gap to time alone. [Lucas's report](reports/lucas_methods.md) provides the full metric comparison and later-record analysis.
+We tested only XGBoost on later records. [ROC-AUC](results/shared/model_comparison_chronological.csv) fell from 0.7868 to 0.6683. At the fixed threshold the model identified 188 of 2,540 subscribers (7.40%). AP rose from 0.4454 to 0.4631, but its random-ranking baseline also rose from 11.26% to 30.83%. Higher AP here does not establish better performance. [Lucas’s analysis](reports/lucas_methods.md) examines the shift within the later period.
 
 ### Rankings concentrate historical subscribers under limited budgets
 
-The [targeting analysis](reports/targeting_results.md) ranks existing duration-free scores with a fixed, outcome-independent row-ID tie-break. At the 10% budget, all methods select 824 of the same 8,238 test records:
+We selected the highest-scoring 10% of the random holdout, rounding up to 824 contacts and breaking ties by row ID. [Lift](reports/targeting_results.md) divides the selected group’s subscription rate by the holdout rate.
 
 | Method | Observed subscribers selected | Precision | Lift over random selection |
 | --- | ---: | ---: | ---: |
@@ -98,9 +119,40 @@ The [targeting analysis](reports/targeting_results.md) ranks existing duration-f
 | Random Forest | 410 | 49.76% | 4.42× |
 | XGBoost | 407 | 49.39% | 4.38× |
 
-RF captures 44.18% of observed subscribers at this budget. At 20%, it selects 578 subscribers among 1,648 records. [All five predetermined budgets](results/bobby/targeting/targeting_budget_results.csv) use `ceil(budget × n)` and report contact count, subscriber capture, precision, expected random capture and lift. This is retrospective enrichment among historically contacted records, not causal marketing lift, extra subscriptions, profitability or outcomes among previously uncontacted customers.
+Random Forest captured 44.18% of subscribers. At a 20% budget, it identified 578 subscribers among 1,648 contacts. The [five budgets](results/bobby/targeting/targeting_budget_results.csv) describe historical rankings. They cannot tell us how many additional sales a call would generate.
 
-![Observed subscribers selected at the 10% historical contact budget](results/bobby/targeting/figures/targeting_10_percent.png)
+**Does the same budget work on later records?** We applied the same rule to the two independently tuned XGBoost fits.
+
+| Holdout | Subscribers in top 824 | Share of subscribers found | Lift over random selection |
+| --- | ---: | ---: | ---: |
+| Random | 407 of 928 | 43.86% | 4.38× |
+| Later records | 385 of 2,540 | 15.16% | 1.52× |
+
+The later holdout has nearly three times as many subscribers. Even a perfect ranking could capture at most 824 of 2,540 (32.44%) at this budget. Both the population and the selected settings changed, so this exploratory comparison cannot isolate the effect of time.
+
+The [Linux refit](FINAL_SUBMISSION_AUDIT.md) selected a different tree depth for the chronological model. Its lift still fell from 4.30× on random records to 1.66× on later records.
+
+<details>
+<summary>Recompute subscriber capture and lift from the saved predictions</summary>
+
+Run this Python example from the repository root after installing the dependencies.
+
+```python
+import pandas as pd
+
+for split in ("random", "chronological"):
+    path = f"results/lucas/{split}/xgb_no_duration_{split}_no_duration_predictions.csv"
+    scores = pd.read_csv(path).sort_values(
+        ["predicted_probability", "row_id"], ascending=[False, True]
+    )
+    selected = scores.head((len(scores) + 9) // 10)
+    hits = selected.true_label.sum()
+    total = scores.true_label.sum()
+    lift = selected.true_label.mean() / scores.true_label.mean()
+    print(split, len(selected), f"{hits}/{total}", f"{hits / total:.2%}", f"{lift:.2f}×")
+```
+
+</details>
 
 ## Supplementary Results
 
@@ -112,23 +164,21 @@ RF captures 44.18% of observed subscribers at this budget. At 20%, it selects 57
 | How was boosting selected? | [Random grid](results/lucas/random/grid_search.csv), [chronological grid](results/lucas/chronological/grid_search.csv) and [executed notebook](notebooks/lucas_xgboost_temporal.ipynb) |
 | What did models learn? | [LR coefficients](results/steven/logistic_coefficients.csv), [grouped RF importance](results/andy/feature_importance.csv), [random XGBoost importance](results/lucas/random/feature_importance.csv), [chronological importance](results/lucas/chronological/feature_importance.csv) |
 | Does the duration conclusion depend on selection metric? | [Bobby's ablation](notebooks/bobby_leakage.ipynb), [AP-selected consistency check](results/bobby/team_model_check.csv) and [bootstrap SEs](results/bobby/leakage_bootstrap.csv) |
-| Do exact duplicate matches explain LR performance? | [Existing sensitivity analysis](results/steven/duplicate_sensitivity.csv): excluding four matched test predictions without refitting has negligible metric effects |
+| Do exact duplicate matches explain LR performance? | [Duplicate check](results/steven/duplicate_sensitivity.csv): excluding four matched test predictions without refitting has negligible metric effects |
 | How reliable are contact-history fields? | [Sentinel audit](results/shared/contact_history_audit.csv), [cross-tabs](results/shared/contact_history_crosstab.csv), [data notes](data/README.md) |
 | Do targeting findings depend on budget? | [Cumulative gains](results/bobby/targeting/figures/cumulative_gains.png) and [5%, 10%, 20%, 30%, 50% results](results/bobby/targeting/targeting_budget_results.csv) |
 
 ## Discussion
 
-**What the predictors suggest.** Previous campaign success has a duration-free LR coefficient of +0.737 and conditional odds ratio 2.09 relative to previous failure. Recorded current-campaign contact count has coefficient −0.140 per training standard deviation. Training EDA also shows lower subscription rates at higher recorded contact counts. Previous engagement may reflect continued interest; repeated calls may reflect fatigue or customers who were already harder to convert. These explanations are hypotheses, and an odds ratio is not a probability ratio or a causal effect.
+**Prediction and interpretation.** In the duration-free logistic model, previous campaign success was associated with 2.09 times the odds of subscription compared with previous failure. More calls in the current campaign predicted lower odds (coefficient −0.140 per standard deviation). Harder-to-convert customers may simply receive more calls. These associations cannot tell the bank whether another call would help.
 
-Economic indicators and engagement history receive prominent fitted importance in the tree models. Correlated economic inputs may capture saving conditions or historical campaign periods. We did not test whether economic features caused the chronological AUC decline. RF reports grouped Gini importance, whereas XGBoost exports normalized average split gain for encoded features. Neither has a direction or causal meaning, and their numerical magnitudes cannot be compared directly with each other or with LR coefficients. Correlation, split opportunities and encoding affect these summaries.
+**Why later records may differ.** Economic variables rank highly in the tree models. They may identify campaign periods as well as saving conditions. Their role in the decline remains unresolved. Forest Gini importance and XGBoost gain use different scales, and neither establishes direction or causality.
 
-**What prevents a deployment claim.** Removing duration leaves planned contact/date fields, the current contact count and economic release dates requiring as-of verification. The [20-predictor audit](reports/feature_availability.md) documents each concern. The ten-input `conservative_precall_candidate` is an untrained feature proposal, not an evaluated or certified-safe model. Unknown labels may describe the recording process rather than the unobserved customer characteristic.
-
-Historical data from one bank and the lack of unique customer IDs limit transportability and prevent confirming customer-level independence. Four random-test records exactly match training records; the small saved-prediction sensitivity effect does not resolve repeated-customer leakage. Source ordering lacks exact timestamps. No causal or prospective experiment, separate probability-calibration study, or subgroup uncertainty study establishes intervention benefits. One held-out partition per protocol and conditional bootstrap SEs do not cover model-selection or future-distribution uncertainty.
+**Before deployment.** The [availability audit](reports/feature_availability.md) explains why even the ten retained fields need dated snapshots. Four test records exactly matched training records. Their exclusion barely changed logistic results, but without customer identifiers we cannot rule out repeat customers. One bank and one holdout per design limit generalization. A prospective test would need to compare outcomes under competing calling policies.
 
 ## Conclusion
 
-Duration-free models can rank observed subscribers above a constant-score baseline, and tuned tree ensembles give modest improvements over logistic regression on matched random records. XGBoost does not clearly improve on RF. Duration-inclusive results answer a retrospective question and overstate performance for deciding whom to call. Independently tuned chronological XGBoost discriminates less well on later records. Fixed-budget ranking concentrates historical subscribers, but future decisions still need valid pre-call snapshots and prospective evaluation. The practical lesson is to match the information, validation protocol and metric to the bank's intended decision.
+Which information the bank can use mattered more here than which model it chose. On the random holdout, restricting logistic regression to ten inputs reduced the subscriber count in the top 824 by 93. Switching from the 19-input logistic model to Random Forest added 27. Before adopting the ranking, we would verify input timestamps and test the policy at a fixed budget in a new campaign.
 
 ## References
 
@@ -142,25 +192,28 @@ Duration-free models can rank observed subscribers above a constant-score baseli
 
 ## Reproduction guide
 
-Use Python 3.13. Initial dependency installation and official data acquisition require internet access. Run from a fresh clone:
+Use Python 3.13. Initial dependency installation and official data acquisition require internet access. Start in the directory where you want to clone the repository.
 
 ```bash
+git clone https://github.com/stevenhu913/Datasci347_FinalProject.git
+cd Datasci347_FinalProject
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m src.reproduce verify --output-dir work/verification
 ```
 
-Quick verification recomputes metrics from committed predictions, checks canonical comparisons and targeting outputs, verifies the official raw checksum and manifest/CV contracts, and runs the automated tests. The first invocation may download the ignored official data. It does not retrain models. To run the test suite independently or reproduce every experiment separately from published artifacts:
+This downloads the official data if needed, verifies its checksum and split assignments, recomputes metrics from saved scores and runs the tests. It does not retrain the models.
+
+### Retrain in an isolated directory
 
 ```bash
-python -m unittest discover -s tests -v
 python -m src.reproduce full --output-root work/full-reproduction --jobs 4
 ```
 
-Use a new, empty output root. Full reproduction acquires and checksum-verifies the official dataset, copies the project into an isolated `project/` directory, executes Steven's notebook workflow, reruns Andy/Lucas/Bobby through their supported source workflows, and regenerates integration and targeting. The other three display notebooks retain their original executed outputs; this command does not claim to re-execute them. Logs, per-step timing and environment details are recorded under the output root. An optional `--raw-data /path/to/bank-additional-full.csv` supplies an existing official-checksum-validated CSV. Never change the checksum to accept modified data.
+Use a new directory. The run executes Steven’s notebook, fits the ten-input model, reruns the remaining workflows from source and regenerates the comparison and targeting results. The other three notebooks display the original analyses. Add `--in-process` if local Jupyter sockets are unavailable or `--raw-data /path/to/bank-additional-full.csv` to use a checksum-verified local file.
 
-The member commands and output contracts are documented in [HANDOFF.md](HANDOFF.md). Original member CLIs may write into the current checkout; the project-level full command isolates those writes. Model fitting can take several minutes and floating-point/platform differences may slightly affect probabilities or threshold ties. The [final acceptance audit](FINAL_SUBMISSION_AUDIT.md) distinguishes saved-artifact verification from experiments actually rerun, with actual test counts and execution times. Full reproduction status is determined by that audit, not by the presence of a command example. The [GitHub Actions workflow](.github/workflows/verify.yml) runs automated verification without expensive model retraining.
+Inspect `acceptance.json`, `project/README.md` and `project/refit_differences.csv` inside the output directory. The latter lists changed labels and the maximum score difference by model. [GitHub Actions](.github/workflows/verify.yml) checks the published results. [Replication notes](FINAL_SUBMISSION_AUDIT.md) explain platform differences and the [workflow guide](HANDOFF.md) lists individual commands.
 
 ## Repository navigation
 
@@ -177,4 +230,4 @@ The member commands and output contracts are documented in [HANDOFF.md](HANDOFF.
 | [data/](data/) | Official acquisition and cleaning documentation; raw files remain ignored |
 | [tests/](tests/) | Data/split contracts, preprocessing, predictions, metrics, integration, targeting and documentation validation |
 
-Member reports preserve their original scope and authorship. References to future teammate work within an original report are historical context; the canonical tables and this README describe the completed team submission.
+The individual reports reflect each author’s original analysis. This README brings the results together.
