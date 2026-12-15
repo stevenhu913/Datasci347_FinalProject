@@ -10,9 +10,35 @@ from jupyter_client import KernelManager
 from ..config import ROOT, RESULTS
 
 
+def execute_in_process(notebook):
+    """Run this analysis in a fresh CLI process where kernel sockets are unavailable."""
+    from IPython.core.interactiveshell import InteractiveShell
+    from IPython.utils.capture import capture_output
+
+    shell = InteractiveShell.instance()
+    for cell in notebook.cells:
+        if cell.cell_type != 'code':
+            continue
+        with capture_output() as captured:
+            result = shell.run_cell(cell.source, store_history=True)
+        result.raise_error()
+        cell.execution_count = result.execution_count
+        cell.outputs = [
+            nbf.v4.new_output('display_data', data=item.data, metadata=item.metadata)
+            for item in captured.outputs
+        ]
+        for name in ('stdout', 'stderr'):
+            text = getattr(captured, name)
+            if text:
+                cell.outputs.append(nbf.v4.new_output('stream', name=name, text=text))
+    nbf.validate(notebook)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args(argv)
+    parser.add_argument('--in-process', action='store_true',
+                        help='Execute cells with IPython without opening Jupyter sockets')
+    args = parser.parse_args(argv)
     runtime=Path(tempfile.mkdtemp(prefix='datasci347-'))
     os.environ.setdefault('MPLCONFIGDIR',str(runtime/'matplotlib'))
     os.environ.setdefault('IPYTHONDIR',str(runtime/'ipython'))
@@ -61,16 +87,20 @@ def main(argv=None):
                  'language_info':{'name':'python','version':sys.version.split()[0]}}
     target=ROOT/'notebooks'/'steven_analysis.ipynb'
     nbf.write(nb,target)
-    km=KernelManager(kernel_name='python3')
-    km.kernel_spec.argv[0]=sys.executable
-    client=NotebookClient(nb,km=km,timeout=1200,resources={'metadata':{'path':str(ROOT)}})
-    print('Executing notebook and full experiment...',flush=True)
-    try:
-        client.execute()
-    finally:
-        if km.has_kernel:
-            km.shutdown_kernel(now=True)
-        nbf.write(nb,target)
+    print('Executing notebook and full experiment...', flush=True)
+    if args.in_process:
+        execute_in_process(nb)
+        nbf.write(nb, target)
+    else:
+        km = KernelManager(kernel_name='python3')
+        km.kernel_spec.argv[0] = sys.executable
+        client = NotebookClient(nb, km=km, timeout=1200, resources={'metadata': {'path': str(ROOT)}})
+        try:
+            client.execute()
+        finally:
+            if km.has_kernel:
+                km.shutdown_kernel(now=True)
+            nbf.write(nb, target)
     assert all(c.execution_count is not None for c in nb.cells if c.cell_type=='code')
     import json
     status=json.loads((RESULTS/'verification.json').read_text())

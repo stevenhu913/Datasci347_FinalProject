@@ -76,6 +76,16 @@ class ReproductionTests(unittest.TestCase):
             self.assertTrue((project / 'results/shared/split_manifest.csv').exists())
             self.assertEqual(source_artifact_hashes(root), before)
 
+    def test_full_workspace_preserves_static_note_but_clears_generated_results(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = fixture(directory)
+            note = Path('results/bobby/INTEGRATION_COMPATIBILITY.md')
+            (root / note).write_text('Static documentation\n')
+            _, project = prepare_full_workspace(root / 'work/full', root=root)
+            self.assertEqual((project / note).read_bytes(), (root / note).read_bytes())
+            self.assertFalse((project / 'results/bobby/saved.csv').exists())
+            self.assertTrue((root / 'results/bobby/saved.csv').is_file())
+
     def test_supplied_raw_cache_requires_matching_official_checksum(self):
         with tempfile.TemporaryDirectory() as directory:
             root = fixture(directory)

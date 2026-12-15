@@ -115,6 +115,12 @@ def prepare_full_workspace(output_root, *, root=ROOT, raw_data=None):
         # Delete generated outputs only inside the newly created copy. Shared
         # provenance, manifest, CV assignments and internal adapters remain.
         shutil.rmtree(project / 'results' / member, ignore_errors=False)
+    # The audit links to this hand-written note. Training only regenerates data.
+    note = Path('results/bobby/INTEGRATION_COMPATIBILITY.md')
+    source_note = Path(root) / note
+    if source_note.is_file():
+        (project / note).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source_note, project / note)
     if raw_data is not None:
         source = Path(raw_data).expanduser().resolve()
         expected = json.loads((project / 'results/shared/data_provenance.json').read_text())['sha256']
@@ -131,15 +137,18 @@ def prepare_full_workspace(output_root, *, root=ROOT, raw_data=None):
     return output_root, project
 
 
-def step_commands(project, *, jobs=4):
+def step_commands(project, *, jobs=4, in_process=False):
     """The member CLIs and their order are explicit; no algorithms are duplicated."""
     python = sys.executable
+    steven = [python, '-m', 'src.steven.run']
+    if in_process:
+        steven.append('--in-process')
     return [
         ('acquire_data', [python, '-c',
                           'from src.data import load_data; '
                           'from src.validation import validate_raw_data; '
                           'df=load_data(); print(validate_raw_data()); print(df.shape)']),
-        ('steven', [python, '-m', 'src.steven.run']),
+        ('steven', steven),
         ('andy', [python, '-m', 'src.andy.random_forest', '--output-dir', 'results/andy', '--jobs', str(jobs)]),
         ('lucas', [python, '-m', 'src.lucas.xgboost_temporal', '--protocol', 'both', '--output-dir', 'results/lucas']),
         ('bobby', [python, '-m', 'src.bobby.leakage', '--output-dir', 'results/bobby', '--jobs', str(jobs), '--retune']),
@@ -230,7 +239,7 @@ def verify_saved(output_dir=None, *, run_tests=True):
     return record
 
 
-def full_reproduction(output_root, *, jobs=4, raw_data=None):
+def full_reproduction(output_root, *, jobs=4, raw_data=None, in_process=False):
     if jobs < 1:
         raise ValueError('jobs must be a positive integer')
     start = perf_counter()
@@ -242,7 +251,7 @@ def full_reproduction(output_root, *, jobs=4, raw_data=None):
               'scope': 'Steven notebook executes; Andy, Lucas and Bobby supported source workflows rerun. '
                        'No claim that their display-only notebooks were re-executed.'}
     try:
-        for name, command in step_commands(project, jobs=jobs):
+        for name, command in step_commands(project, jobs=jobs, in_process=in_process):
             run_step(name, command, project=project, output_root=output, record=record)
         if source_artifact_hashes() != before:
             raise RuntimeError('Source published artifacts changed during isolated reproduction')
@@ -265,11 +274,13 @@ def main(argv=None):
     full = subparsers.add_parser('full', help='rerun existing team workflows in a new isolated directory')
     full.add_argument('--output-root', type=Path, required=True)
     full.add_argument('--jobs', type=int, default=4)
+    full.add_argument('--in-process', action='store_true',
+                      help='Run the analysis notebook via IPython without Jupyter sockets')
     full.add_argument('--raw-data', type=Path, help='optional cache of the exact official CSV; SHA-256 is checked before use')
     args = parser.parse_args(argv)
     try:
         record = (verify_saved(args.output_dir, run_tests=not args.skip_tests) if args.mode == 'verify'
-                  else full_reproduction(args.output_root, jobs=args.jobs, raw_data=args.raw_data))
+                  else full_reproduction(args.output_root, jobs=args.jobs, raw_data=args.raw_data, in_process=args.in_process))
     except (OSError, ValueError, RuntimeError) as exc:
         parser.exit(1, f'{exc}\n')
     print(json.dumps(record, indent=2))
