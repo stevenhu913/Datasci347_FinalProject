@@ -5,7 +5,7 @@ The README reports the original team scores. The ten-input logistic model is a s
 ## Two ways to check the results
 
 - **Verify the saved scores.** Follow the [setup instructions](../README.md#reproduction-guide). The verification command checks record IDs, partitions, labels, probabilities and metrics against the saved outputs. It also recomputes the budget results and the ten-input comparison. This is the check that [GitHub Actions](../.github/workflows/verify.yml) runs.
-- **Train again.** The [full workflow](../REPRODUCING.md#full-experimental-reproduction) uses the same raw file, split manifest, seeds and training grids in a separate directory. It records the environment and commands in `acceptance.json`. Inspect `project/refit_differences.csv` for per-model label changes and maximum absolute score differences. The copy of the README shows the new table above the published report.
+- **Train again.** The [full workflow](../REPRODUCING.md#full-experimental-reproduction) uses the same raw file, split manifest, seeds and training grids in a separate directory. It records the environment and commands in `acceptance.json`. Inspect `project/refit_differences.csv` for per-model label changes and maximum absolute score differences. The copy of the README shows the new model and overlap tables above the published report.
 
 The official data checksum is in [data_provenance.json](../results/shared/data_provenance.json). The [random test results](../results/shared/model_comparison_random.csv) and Bobby’s [compatibility copy](../results/bobby/INTEGRATION_COMPATIBILITY.md) contain the same rows.
 
@@ -21,6 +21,8 @@ We used Python 3.13.5 on Linux x86-64 with the [pinned packages](../requirements
 | XGBoost, chronological | 0.4631 | 0.4480 | 385 | 422 | 312 |
 
 The primary models above all exclude duration. Each holdout has 8,238 records. The random holdout contains 928 subscribers and the chronological holdout contains 2,540. The ten-input logistic model identified 290 subscribers in the top 824 in both the standalone check and the isolated run.
+
+We also applied the [list comparison](../src/bobby/targeting.py) to the saved Linux refit scores. Random Forest and XGBoost shared 736 of 824 records (89.32%), compared with [749 (90.90%) in the published run](../results/bobby/targeting/call_list_overlap.csv). The two logistic models shared 455 records in both runs. The exact lists can vary across fits, but the tree models agreed more often than the two logistic models in both runs.
 
 The largest difference occurred in chronological XGBoost. Training-fold AP selected depth 4 and minimum child weight 5 on Linux, compared with depth 2 and minimum child weight 2 originally. Both fits used 150 trees at learning rate 0.05. In both environments the later-record ROC-AUC was lower and the top 10% captured a smaller share of subscribers than on the random holdout. The exact counts and the ordering of the two ensembles by random-test ROC-AUC varied.
 

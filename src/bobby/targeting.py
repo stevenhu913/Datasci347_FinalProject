@@ -25,6 +25,12 @@ PREDICTION_SOURCES = {
     'rf_no_duration': 'results/andy/rf_no_duration_random_no_duration_predictions.csv',
     'xgb_no_duration': 'results/lucas/random/xgb_no_duration_random_no_duration_predictions.csv',
 }
+OVERLAP_FILE = 'call_list_overlap.csv'
+OVERLAP_PAIRS = (
+    ('rf_no_duration', 'xgb_no_duration'),
+    ('lr_precall', 'rf_no_duration'),
+    ('lr_precall', 'lr_conservative'),
+)
 METHOD_NAMES = {'random_expected': 'Random selection (expected)',
                 'lr_precall': 'Logistic regression', 'rf_no_duration': 'Random Forest',
                 'xgb_no_duration': 'XGBoost'}
@@ -104,6 +110,28 @@ def analyze_budgets(predictions, manifest, budgets=DEFAULT_BUDGETS):
     return pd.DataFrame(rows, columns=BUDGET_COLUMNS)
 
 
+def analyze_overlap(predictions, reduced, manifest):
+    """Partition each pair of top-decile lists by record ID on one random holdout."""
+    validate_predictions(predictions, manifest, model_ids=list(PREDICTION_SOURCES))
+    validate_predictions(reduced, manifest, model_ids=['lr_conservative'])
+    test = manifest.loc[manifest.random_partition.eq('test')]
+    k = contact_count(0.10, len(test))
+    subscribers = set(test.loc[test.y.eq(1), 'row_id'])
+    lists = {model: set(rank_predictions(group).head(k).row_id)
+             for model, group in pd.concat([predictions, reduced]).groupby('model_id')}
+    rows = []
+    for a, b in OVERLAP_PAIRS:
+        shared = lists[a] & lists[b]
+        only_a, only_b = lists[a] - lists[b], lists[b] - lists[a]
+        rows.append(dict(model_a=a, model_b=b, n_selected=k,
+                         shared=len(shared), overlap_pct=100 * len(shared) / k,
+                         only_a=len(only_a), only_b=len(only_b),
+                         subscribers_shared=len(shared & subscribers),
+                         subscribers_only_a=len(only_a & subscribers),
+                         subscribers_only_b=len(only_b & subscribers)))
+    return pd.DataFrame(rows)
+
+
 def analysis_metadata(root, manifest):
     root = Path(root)
     files = sorted(set(PREDICTION_SOURCES.values()) | {'results/shared/split_manifest.csv'})
@@ -166,7 +194,7 @@ def report_text(table, output_dir=RESULTS, report_path=REPORT, root=ROOT):
 
     lines = ['# Customer targeting under fixed contact budgets', '',
         'Bobby Hu', '',
-        '## How many subscribers would make the call list?', '',
+        '## Ranking contacts', '',
         'We ranked the same 8,238 contacts by each model’s predicted probability of subscription. '
         'All three models excluded call duration. Of these contacts, 928 subscribed.', '',
         'We took the top 5%, 10%, 20%, 30% and 50% of each list, rounding the number of contacts up '
@@ -194,6 +222,11 @@ def report_text(table, output_dir=RESULTS, report_path=REPORT, root=ROOT):
               f'At 30%, the counts were {thirty.loc["rf_no_duration", "subscribers_selected"]:.0f} and '
               f'{thirty.loc["xgb_no_duration", "subscribers_selected"]:.0f}. '
               'We have only one random test set and no uncertainty intervals for these counts.', '',
+              '## Comparing the top 10% lists', '',
+              f'The [overlap table]({link(output_dir / OVERLAP_FILE)}) compares pairs of lists, including '
+              'a separate logistic regression restricted to ten customer and history fields. We matched records '
+              'by row ID and divided the shared count by the size of one list. The last three columns count '
+              'subscribers on both lists, on A alone and on B alone. Each subscribed record counts once per pair.', '',
               f'![Cumulative gains]({link(output_dir / "figures/cumulative_gains.png")})', '',
               f'![10% contact-budget comparison]({link(output_dir / "figures/targeting_10_percent.png")})', '',
               '## Validation and reproduction', '',
@@ -207,7 +240,7 @@ def report_text(table, output_dir=RESULTS, report_path=REPORT, root=ROOT):
               '```', '',
               f'[All budget results]({link(output_dir / "targeting_budget_results.csv")}) · '
               f'[Python code]({link(root / "src/bobby/targeting.py")})', '',
-              '## What would change in a new campaign?', '',
+              '## Testing a new calling policy', '',
               'The bank contacted everyone in these data. High lift is not evidence that calling caused '
               'extra subscriptions. To measure that effect, the bank could randomly hold back some contacts '
               'on the ranked list and compare subscription rates. It would need customer IDs to avoid '
@@ -218,10 +251,13 @@ def report_text(table, output_dir=RESULTS, report_path=REPORT, root=ROOT):
 def run(output_dir=RESULTS, report_path=REPORT, root=ROOT, check=False):
     predictions, manifest = load_targeting_predictions(root)
     table = analyze_budgets(predictions, manifest)
+    reduced = pd.read_csv(Path(root) / 'results/steven/sensitivity/predictions.csv')
+    overlap = analyze_overlap(predictions, reduced, manifest)
     metadata = analysis_metadata(root, manifest)
     output_dir, report_path = Path(output_dir), Path(report_path)
     if check:
         compare_saved(table, output_dir / 'targeting_budget_results.csv')
+        compare_saved(overlap, output_dir / OVERLAP_FILE)
         if json.loads((output_dir / 'analysis_metadata.json').read_text()) != metadata:
             raise ValueError('Targeting source hashes or design metadata disagree')
         for name in ['cumulative_gains.png', 'targeting_10_percent.png']:
@@ -233,6 +269,7 @@ def run(output_dir=RESULTS, report_path=REPORT, root=ROOT, check=False):
     else:
         output_dir.mkdir(parents=True, exist_ok=True)
         table.to_csv(output_dir / 'targeting_budget_results.csv', index=False)
+        overlap.to_csv(output_dir / OVERLAP_FILE, index=False)
         (output_dir / 'analysis_metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
         make_figures(predictions, table, output_dir)
         report_path.parent.mkdir(parents=True, exist_ok=True)
@@ -247,7 +284,7 @@ def main():
     parser.add_argument('--check', action='store_true', help='recompute and verify artifacts without writing')
     args = parser.parse_args()
     table = run(args.output_dir, args.report_path, check=args.check)
-    print(('Verified' if args.check else 'Wrote') + f' {len(table)} budget/method rows; no model fitting')
+    print(('Verified' if args.check else 'Wrote') + f' {len(table)} budget rows and {len(OVERLAP_PAIRS)} overlap comparisons')
 
 
 if __name__ == '__main__':

@@ -2,22 +2,20 @@
 
 ## 1. Introduction and research question
 
-Our team investigates whether machine learning can identify bank customers likely to subscribe to a term deposit. This section asks two related questions: **(1)** How does XGBoost compare with the team's logistic regression and random forest models on the same random test set? **(2)** Does XGBoost maintain useful predictive performance when trained on earlier marketing records and tested on later ones?
+We compared XGBoost with logistic regression and Random Forest on the same test records, then trained a separate XGBoost model to predict later contacts. The second comparison matters because campaign conditions can change over time.
 
-XGBoost combines decision trees by adding them sequentially to improve the ensemble's predictions. Unlike a logistic regression, it can represent nonlinear relationships and interactions without specifying them beforehand. Unlike a random forest, which averages many separately fitted trees, boosting builds successive trees to improve the combined model. We therefore use it as a complementary modeling approach, while recognizing that it requires more tuning and may overfit.
+XGBoost builds a sequence of trees. Each new tree adjusts the predictions of the previous ones. This lets the model capture interactions without having to choose them in advance.
 
 ## 2. Dataset and experimental setup
 
-We use the UCI Bank Marketing dataset's `bank-additional-full.csv` version: **41,188 records** with a binary subscription outcome (`y`). We use the team's canonical **`no_duration`** feature set (19 original input variables), excluding call duration because it is known only after a call. This exclusion is necessary for pre-contact prediction, but **does not establish that all 19 remaining variables were available at the moment of a proposed contact**.
-
-To answer the two research questions, we use the exact partitions and validation folds defined by the team's shared experiment framework:
+We used 41,188 records from UCI’s `bank-additional-full.csv` and predicted whether each contact ended in a subscription (`y`). We excluded call duration because it becomes known only after the call. The [input review](feature_availability.md) covers the other 19 fields.
 
 | Protocol | Training set | Held-out test set | Model selection |
 |---|---|---|---|
 | Random | 32,950 randomly selected records | 8,238 records | Five-fold stratified cross-validation within random training records |
 | Chronological | First 32,950 records in the dataset's source ordering | Final 8,238 records | Five-fold expanding-window (forward-chaining) validation within earlier training records |
 
-These are **different held-out test populations**. The chronological split tests later *records*, not independently identified future campaigns with verified dates. We do not use later test labels to choose hyperparameters, and we do not reuse random-split tuning choices when fitting the chronological model. Preprocessing, including categorical encoding, is fitted anew within each training fold.
+The file gives the order of contacts but lacks exact dates. We tuned each model on its own training records and learned the preprocessing steps anew within each fold.
 
 ### Model training and tuning
 
@@ -30,7 +28,7 @@ We fitted an `XGBClassifier` with a binary logistic objective, `hist` tree metho
 | 3 | 150 | 4 | 0.05 | 5 |
 | 4 | 300 | 3 | 0.10 | 5 |
 
-For each protocol, we selected the candidate with the highest **mean cross-validation average precision (AP)**, refitted it on the complete protocol-specific training partition, and evaluated it once on the relevant held-out test set. We report ROC-AUC and AP as threshold-independent ranking measures; precision, recall, F1, and classification error use the team's fixed **predicted probability > 0.5** decision rule.
+For each split, we chose the highest mean validation average precision (AP) and refitted that model on all training records. We used scores for ROC-AUC and AP and a cutoff of `p > 0.5` for the classification metrics.
 
 ## 3. Results
 
@@ -45,7 +43,7 @@ For each protocol, we selected the candidate with the highest **mean cross-valid
 | Mean training CV AP | 0.4785 | 0.0924 |
 | SD of training CV AP across folds | 0.0155 | 0.0831 |
 
-The chronological validation results varied considerably across the five forward-chaining folds, consistent with the difficulty of predicting later observations from earlier ones. Because the folds cover different periods and class prevalences, their mean AP should not be treated as directly interchangeable with the random-fold mean.
+AP varied much more across the five chronological folds. Each fold covered a different period with a different mix of subscribers.
 
 ### 3.2 Held-out performance
 
@@ -61,9 +59,7 @@ The chronological validation results varied considerably across the five forward
 | Test F1 | 0.3341 | 0.1292 |
 | Test classification error | 10.26% | 30.76% |
 
-The random-split model achieved ROC-AUC **0.7868**, showing reasonable separation between subscribers and nonsubscribers on that held-out sample. On the later records, ROC-AUC was **0.6683**, a substantially weaker result. Recall at the fixed 0.5 threshold was particularly low in the chronological experiment: only **7.40%** of actual subscribers were predicted as subscribers. This indicates that the fixed classification threshold was poorly suited to that later population, although the ROC-AUC above 0.5 indicates some remaining ranking information.
-
-Importantly, chronological AP (**0.4631**) is numerically higher than random AP (**0.4454**), but the chronological test population also has a much higher subscription rate (**30.83%** rather than **11.26%**). Since AP depends on class prevalence, the larger chronological AP **does not mean temporal generalization is better**. As a descriptive comparison to the no-skill prevalence baseline, AP is about **3.95 times** prevalence in the random test and **1.50 times** prevalence in the chronological test; these are not causal measures of marketing benefit.
+At the 0.5 cutoff, the chronological model missed over 92% of subscribers. Its AP rose slightly, but the baseline rose much faster. AP was 3.95 times the subscription rate on the random test set and 1.50 times the rate on the later records.
 
 ![Random-split precision–recall curve](../results/lucas/random/precision_recall.png)
 
@@ -71,7 +67,7 @@ Importantly, chronological AP (**0.4631**) is numerically higher than random AP 
 
 ### 3.3 Comparison on the random holdout
 
-For the **matched random test protocol using the duration-excluded features**, the team's published results are:
+All three models used the same 19 inputs and random test set.
 
 | Model | ROC-AUC | Average precision |
 |---|---:|---:|
@@ -79,11 +75,11 @@ For the **matched random test protocol using the duration-excluded features**, t
 | Random forest (without duration) | 0.787 | 0.447 |
 | **XGBoost (without duration)** | **0.787** | **0.445** |
 
-XGBoost performed somewhat better than logistic regression but **about the same as random forest**. The additional complexity of boosting did not provide a clear improvement over the tuned random forest in this particular random-holdout comparison. These comparisons do not establish statistical superiority, and equivalent chronological results for the other model families would be needed to compare their temporal generalization directly.
+The two ensembles had similar ROC-AUC and AP. They also picked [749 of the same 824 records](../results/bobby/targeting/call_list_overlap.csv) for a 10% call budget. We tested only XGBoost on later records.
 
 ### 3.4 Variation within the later held-out records
 
-We divided the chronological test data into five successive, approximately equal-sized groups (not calendar months or separately identified campaigns). Their subscription rates and ROC-AUC values were:
+We split the later records into five consecutive groups of about equal size. These groups follow row order and may span multiple campaigns.
 
 | Successive group | Subscription rate | ROC-AUC |
 |---|---:|---:|
@@ -93,13 +89,13 @@ We divided the chronological test data into five successive, approximately equal
 | 4 | 46.93% | 0.534 |
 | 5 | 51.06% | 0.633 |
 
-The observed subscription rate rose sharply over these successive groups, while within-group ROC-AUC was relatively modest. These patterns suggest that the later records differ markedly from the earlier training population and that a pooled performance score may not describe performance consistently across time. This descriptive grouping was **not used for model or threshold selection**.
+Subscription rates climbed from about 8% to 51%. ROC-AUC within every group was lower than the pooled 0.6683. The model may distinguish periods with high and low subscription rates more easily than it distinguishes individual contacts within a period. We did this check after fitting the model.
 
 ![Chronological held-out groups: AP and observed subscription rate](../results/lucas/chronological/later_test_chunks.png)
 
 ### 3.5 Feature importance
 
-In the random-split model, `nr_employed` had the highest XGBoost built-in feature importance (approximately **47.4%** of the normalized importance values). In the chronological model, `cons_conf_idx` (consumer confidence index) ranked highest (approximately **23.3%**). Other important features included the prior contact outcome, the `pdays` sentinel indicator, interest-related measures, and month indicators. The different rankings are descriptive, can be influenced by correlated predictors, and **do not imply causal effects**.
+The employment indicator `nr_employed` led the random model’s normalized average gain (47.4%). The consumer confidence index `cons_conf_idx` led the chronological model’s (23.3%). Correlated predictors can share information, so the rankings tell us which splits the model used without establishing causal effects.
 
 ![Random-split XGBoost feature importance](../results/lucas/random/feature_importance.png)
 
@@ -107,19 +103,13 @@ In the random-split model, `nr_employed` had the highest XGBoost built-in featur
 
 ## 4. Discussion and limitations
 
-**Temporal shift.** The chronological training partition had a **6.37%** subscription rate, compared with **30.83%** in its test partition. This large shift is consistent with a change in the population or conditions represented by successive records. It may affect the probability calibration and usefulness of a fixed 0.5 cutoff. We therefore consider ranking metrics and within-period performance alongside classification error.
+The chronological model learned from a sample in which 6.37% subscribed. On later records the rate was 30.83%. Such a change could affect probability calibration and make the same cutoff less useful. We tried only four settings and kept the cutoff fixed throughout.
 
-**Different test populations.** The random and chronological models were trained and tuned independently and evaluated on **different** holdouts. Their ROC-AUC differences illustrate the effect of changing the evaluation design but cannot by themselves isolate time as the sole cause of worse predictive performance. AP must be interpreted relative to the positive rate of each test population.
-
-**Feature availability.** Call duration was excluded, but other fields (including contact timing, campaign counts, and potentially the publication timing of economic indicators) still require an as-of availability audit. We therefore describe these experiments as *duration-free*, rather than fully verified pre-call deployment models.
-
-**Observational data.** The dataset includes records of customers who were contacted. Predicting subscriptions among previously contacted customers does not estimate the causal effect of contacting someone or the incremental number of subscriptions generated by a new targeting policy. No reliable customer identifier is available to group repeat contacts across partitions.
-
-**Model complexity and generalizability.** The candidate grid is intentionally small. Results may change with a broader search, additional feature sensitivity analyses, model recalibration, or truly separate later campaign data. No threshold was tuned on the held-out test set.
+The training and test populations both changed between runs. We cannot attribute the drop in ROC-AUC to elapsed time alone. We also lack customer IDs to check for repeat contacts. Everyone in the data received a call, so the records tell us little about who would have subscribed without one.
 
 ## 5. Conclusion
 
-On the random holdout, XGBoost and Random Forest ranked customers about equally well. On the later records XGBoost’s ROC-AUC fell to 0.6683. At a cutoff of 0.5 it identified only 188 of 2,540 subscribers. The higher average precision on that sample is easy to misread because the subscription rate had nearly tripled.
+For a fixed call budget, the change in lift matters more than the small increase in AP. At 824 calls, XGBoost selected 4.38 times as many subscribers as expected by chance on the random holdout and 1.52 times as many on later records. We would check performance on a new campaign before relying on either estimate.
 
 ## 6. Reproduction
 

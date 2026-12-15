@@ -8,7 +8,7 @@ Follow the [README setup](README.md#reproduction-guide) from the repository root
 python -m src.reproduce verify --output-dir work/verification
 ```
 
-This command checks the UCI file and the train/test assignments, recomputes scores and contact counts from the saved predictions, and runs the test suite. See `work/verification/verification.json` for the summary and `work/verification/logs/tests.log` for individual checks.
+This command checks the UCI file and the train/test assignments, recomputes scores, contact counts and call-list overlap from the saved predictions, and runs the test suite. See `work/verification/verification.json` for the summary and `work/verification/logs/tests.log` for individual checks.
 
 ## Full experimental reproduction
 
@@ -33,6 +33,13 @@ The run writes its commands and timings to `acceptance.json`. Open `project/READ
 | What happened when we included call duration? | [Models selected by average precision](results/shared/model_comparison_duration_diagnostics.csv) and [models selected by error](results/bobby/leakage_table.csv) |
 | What if only ten fields were available? | [Logistic regression comparison](results/steven/sensitivity/comparison.csv) |
 | Who made the call list at each budget? | [Counts and rates](results/bobby/targeting/targeting_budget_results.csv) |
+| Which contacts did the models agree on? | [Shared and exclusive counts at 10%](results/bobby/targeting/call_list_overlap.csv) |
+
+To regenerate the budget and overlap tables from the saved scores without retraining, run the following from the project root. The report links to the new tables and plots.
+
+```bash
+python -m src.bobby.targeting --output-dir work/lists --report-path work/lists/report.md
+```
 
 ## Running individual analyses
 
@@ -50,6 +57,6 @@ python -m src.bobby.integration
 python -m src.bobby.targeting
 ```
 
-The leakage analysis reads the earlier training folds and uses `--retune` to repeat the 36-setting search with duration. To check only the two final tables without refitting or overwriting them, run the last two commands with `--check`.
+The leakage analysis reads the earlier training folds and uses `--retune` to repeat the 36-setting search with duration. To check the comparison, budget and overlap tables without refitting or overwriting them, run the last two commands with `--check`.
 
 The [Python examples](reports/developer_framework.md) show how to load the fixed splits, export predictions and compare another model on the same records.

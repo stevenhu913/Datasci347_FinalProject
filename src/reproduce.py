@@ -200,7 +200,7 @@ def verify_saved(output_dir=None, *, run_tests=True):
         from .validation import validate_raw_data, validate_cv_indices
         from sklearn.model_selection import TimeSeriesSplit
         from .bobby.integration import run as integrate
-        from .bobby.targeting import run as target
+        from .bobby.targeting import OVERLAP_PAIRS, run as target
         from .sensitivity import check_saved
         frame = load_data()
         manifest = load_manifest(frame)
@@ -219,6 +219,7 @@ def verify_saved(output_dir=None, *, run_tests=True):
                          report_path=ROOT / 'reports/targeting_results.md', check=True)
         record['completed_comparisons'] = {name: len(table) for name, table in comparisons.items()}
         record['targeting_rows'] = len(budgets)
+        record['overlap_pairs'] = len(OVERLAP_PAIRS)
         record['sensitivity_rows'] = len(check_saved())
         if run_tests:
             step = run_step('tests', [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-v'],
@@ -227,7 +228,9 @@ def verify_saved(output_dir=None, *, run_tests=True):
             count = re.search(r'Ran (\d+) tests? in ([0-9.]+)s', log)
             if not count:
                 raise RuntimeError('Could not identify the unittest result count in its log')
-            record['tests'] = {'count': int(count[1]), 'unittest_seconds': float(count[2]), 'status': 'passed'}
+            skipped = re.search(r'^OK \(skipped=(\d+)\)', log, flags=re.M)
+            record['tests'] = {'count': int(count[1]), 'skipped': int(skipped[1]) if skipped else 0,
+                               'unittest_seconds': float(count[2]), 'status': 'passed'}
         else:
             record['tests'] = {'status': 'not_requested'}
         if source_artifact_hashes() != before:

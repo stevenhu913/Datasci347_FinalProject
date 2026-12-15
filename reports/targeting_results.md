@@ -2,7 +2,7 @@
 
 Bobby Hu
 
-## How many subscribers would make the call list?
+## Ranking contacts
 
 We ranked the same 8,238 contacts by each model’s predicted probability of subscription. All three models excluded call duration. Of these contacts, 928 subscribed.
 
@@ -39,6 +39,10 @@ Of the 824 contacts Random Forest picked, 410 subscribed (49.76%). That list inc
 
 At 10%, Random Forest and XGBoost picked 410 and 407 subscribers respectively. At 30%, the counts were 647 and 652. We have only one random test set and no uncertainty intervals for these counts.
 
+## Comparing the top 10% lists
+
+The [overlap table](../results/bobby/targeting/call_list_overlap.csv) compares pairs of lists, including a separate logistic regression restricted to ten customer and history fields. We matched records by row ID and divided the shared count by the size of one list. The last three columns count subscribers on both lists, on A alone and on B alone. Each subscribed record counts once per pair.
+
 ![Cumulative gains](../results/bobby/targeting/figures/cumulative_gains.png)
 
 ![10% contact-budget comparison](../results/bobby/targeting/figures/targeting_10_percent.png)
@@ -54,6 +58,6 @@ python -m src.bobby.targeting --output-dir tmp/targeting-reproduction --report-p
 
 [All budget results](../results/bobby/targeting/targeting_budget_results.csv) · [Python code](../src/bobby/targeting.py)
 
-## What would change in a new campaign?
+## Testing a new calling policy
 
 The bank contacted everyone in these data. High lift is not evidence that calling caused extra subscriptions. To measure that effect, the bank could randomly hold back some contacts on the ranked list and compare subscription rates. It would need customer IDs to avoid assigning the same person to both groups and a record of which inputs were available before each call.
