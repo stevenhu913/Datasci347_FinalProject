@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SEED = 347
 COPY_ENTRIES = (
     'src', 'tests', 'notebooks', 'results', 'reports', 'data', '.github',
-    'README.md', 'HANDOFF.md', 'FINAL_SUBMISSION_AUDIT.md', 'requirements.txt', '.gitignore', '.gitattributes',
+    'README.md', 'REPRODUCING.md', 'requirements.txt', '.gitignore', '.gitattributes',
 )
 PROTECTED = ('src', 'tests', 'notebooks', 'results', 'reports', 'data', '.github')
 PACKAGES = ('numpy', 'pandas', 'scipy', 'scikit-learn', 'matplotlib', 'xgboost',
@@ -115,7 +115,7 @@ def prepare_full_workspace(output_root, *, root=ROOT, raw_data=None):
         # Delete generated outputs only inside the newly created copy. Shared
         # provenance, manifest, CV assignments and internal adapters remain.
         shutil.rmtree(project / 'results' / member, ignore_errors=False)
-    # The audit links to this hand-written note. Training only regenerates data.
+    # The replication report links to this note, which training does not regenerate.
     note = Path('results/bobby/INTEGRATION_COMPATIBILITY.md')
     source_note = Path(root) / note
     if source_note.is_file():

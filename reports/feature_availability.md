@@ -1,6 +1,6 @@
 # What can the bank know before calling?
 
-The intended prediction is a subscription ranking **before the next contact**. A useful variable must exist in the bank's records at that moment, with the same definition used during training. This audit describes all 20 original predictors in `bank-additional-full.csv`; it does not certify a deployment dataset.
+Call length is easy to rule out. The other 19 fields are trickier. For example, the bank might know the day it plans to call, but the file records the day it actually called. We checked what the bank would need to know for each field in `bank-additional-full.csv`.
 
 Working column names replace UCI dots with underscores. The [source mapping](../results/shared/data_provenance.json), [machine-readable dictionary](../results/shared/data_dictionary.csv) and [data notes](../data/README.md) preserve the original meanings.
 
@@ -33,7 +33,7 @@ Working column names replace UCI dots with underscores. The [source mapping](../
 
 The original description labels `pdays=999` as no earlier contact, but the [full-file audit](../results/shared/contact_history_audit.csv) finds 4,110 such records with `previous>0` and `poutcome=failure`. The model uses `pdays_days_or_zero` and `pdays_sentinel_999`, standardized inside fitting folds. The flag means only that the recorded value is 999. EDA defines prior history using `previous>0`. We do not repair source values or infer why the inconsistency occurs.
 
-## Existing feature sets
+## Which inputs did we use?
 
 The ordered definitions are in [feature_sets.json](../results/shared/feature_sets.json).
 
@@ -54,9 +54,3 @@ We fixed L2 logistic regression at `C=1`, the training-CV choice for both origin
 Removing the nine inputs together lowered average precision from 0.425 to 0.305 and reduced the number of subscribers in the top 824 from 383 to 290. The smaller model still selected 3.12 times as many subscribers as expected under random selection. This comparison measures the joint contribution of the excluded variables under this model. It cannot tell which variables would actually be unavailable or how much any single field contributed.
 
 See the [comparison](../results/steven/sensitivity/comparison.csv), [held-out scores](../results/steven/sensitivity/predictions.csv) and [implementation](../src/sensitivity.py). To repeat only this analysis from the repository root, run `python -m src.sensitivity --output-dir work/feature-check` with a new output directory. This uses the published 19- and 20-input fits and retrains the ten-input model. The full workflow regenerates all three.
-
-## What the current results establish
-
-Duration ablation measures dependence on completed-call information. Fold-local preprocessing prevents learned transformations from seeing validation observations. Separate chronological development tests later source records without borrowing random-trained fits. These checks address different problems; none certifies that every remaining feature was available at scoring time.
-
-Before operational use, the bank would need timestamped customer/history snapshots, release-aware economic joins, customer identifiers, and prospective evaluation. The current targeting analysis describes historical ranking among already-contacted records and does not estimate causal effects of calling.

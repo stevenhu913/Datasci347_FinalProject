@@ -16,33 +16,11 @@ The outer archive contains `bank-additional.zip`; inside it use
 UCI's generic web table mixes older-variant information, so the variant-specific
 names file is authoritative for this schema.
 
-The original experiments reused an existing local copy of the UCI outer ZIP.
-The publication acquisition check downloaded the official archive and confirmed
-that its extracted CSV has the same SHA-256 as the verified experimental data.
-No observations were substituted or changed. `results/shared/data_provenance.json`
-records the dataset checksum, column mapping, and acquisition method.
+The training CSV and a fresh download from UCI have the same [SHA-256 checksum](../results/shared/data_provenance.json). The loader checks it before assigning row IDs and stops on a mismatch. To use a local copy, follow the [reproduction guide](../REPRODUCING.md).
 
-On a fresh run the loader downloads the official archive, extracts the named
-members, and records acquisition metadata alongside the ignored raw files.
-Every load verifies the raw bytes against the committed provenance before
-assigning source row IDs. A mismatch is rejected. Existing provenance and split
-assignments are never regenerated or overwritten; an existing CSV's origin is
-not inferred. The expected CSV SHA-256 is
-`74adfc578bf77a7ff4bb1ba4a9f8709d9e3c6907342959c2c8416847e0afb4d8`,
-also recorded in [data_provenance.json](../results/shared/data_provenance.json).
-See [the shared handoff](../HANDOFF.md) for validated experiment interfaces.
-Downloading data requires internet access to UCI; installation requires package
-access. The pinned certifi CA bundle validates HTTPS certificates independently
-of a machine's Python certificate setup.
+UCI orders contacts from May 2008 to November 2010. The file lacks exact timestamps and customer identifiers. We use row numbers such as `bank_00001` to join predictions to contacts and exclude them from all models.
 
-UCI documents chronological order (May 2008-November 2010), but complete record
-timestamps and customer identifiers are not supplied. Source positions are not
-invented calendar dates. `bank_00001` means the first data record after the
-header; IDs are strings, deterministic, and excluded from predictors.
-
-UCI lists CC BY 4.0; raw data remain excluded from this repository.
-Attribution: Moro, S., Rita, P., and Cortez, P. (2014), Bank Marketing,
-UCI Machine Learning Repository, DOI: 10.24432/C5K306.
+UCI distributes the data under CC BY 4.0. See Moro, Rita and Cortez (2014), [Bank Marketing](https://doi.org/10.24432/C5K306).
 
 ## Cleaning log
 
@@ -82,13 +60,4 @@ original figure incorrectly used `pdays!=999` for this definition, missing 4,110
 full-file records (3,296 in random training). The corrected training groups have
 28,440 records with previous=0 and 4,510 with previous>0.
 
-The code exports collapsed cross-tabs (including zero-count combinations), exact
-value cross-tabs, and audit summaries in `results/shared/contact_history*.csv`,
-with full-audit and random-training scopes distinguished. No records or source
-values were changed. The numeric pdays representation is unchanged; only the
-misleading derived feature name and history interpretation were corrected.
-Why the source uses 999 for some previous failures cannot be established from
-this file and its documentation. Do not infer a cause or repair the raw values.
-
-Cross-tabs describe the supplied fields; they do not establish why the sentinel
-and other history fields differ.
+The [cross-tabulations](../results/shared/contact_history_crosstab.csv) show counts for the full data and the random training set. The source does not explain why some prior failures have a value of 999. We corrected the figure and the name of the indicator, keeping the raw values and numeric encoding unchanged.

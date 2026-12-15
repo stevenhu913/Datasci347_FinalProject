@@ -6,18 +6,18 @@ Steven Hu | Emory DATASCI 347 | November 28, 2026
 This analysis asks whether bank campaign outcomes can be predicted from information available before a call. Using 41,188 UCI records, I compared L2 logistic regression with all 20 original inputs against the same method with duration excluded. Five-fold training cross-validation selected regularization strength by average precision (AP). On the common 8,238-record random test set, removing duration changed ROC-AUC from 0.931 to 0.773, AP from 0.587 to 0.425, and classification error from 9.13% to 10.34%. The duration-free model recalled 21.88% of subscribers at threshold 0.5. These are retrospective results; remaining feature availability and temporal generalization still require verification.
 
 ## Introduction
-The target is whether a contacted client subscribes to a term deposit (y=1). A useful pre-call model could prioritize limited calling capacity, but predictors must exist at the moment a list is scored. Call duration is only known after the conversation, so including it answers a different, retrospective question. This contribution covers preprocessing, EDA, and logistic regression; Random Forest, XGBoost, main temporal evaluation, and targeting analysis remain with the assigned teammates.
+The bank has to choose whom to call before it knows how long a conversation will last. I fitted the same logistic model twice to see how much the recorded call length helps predict a term deposit (y=1). The model with duration shows what we can infer after a call. I use the model without it to rank contacts.
 
 ## Setup
-The exact file is bank-additional-full.csv: 41,188 records, 20 inputs, and 4,640 positive outcomes (11.27%). UCI orders records from May 2008 to November 2010, but complete timestamps and customer IDs are absent [1]. The generic UCI page also describes older variants; those were not used. The audit found 0 null cells, 12 excess identical records, and 39,673 records with pdays=999. All observations, extreme values, and unknown categories were retained. A stable source row ID supports joins; it is not a customer ID and never enters the model.
+The UCI file bank-additional-full.csv contains 41,188 records, 20 inputs, and 4,640 positive outcomes (11.27%). UCI orders records from May 2008 to November 2010, but complete timestamps and customer IDs are absent [1]. The audit found 0 null cells, 12 excess identical records, and 39,673 records with pdays=999. All observations, extreme values, and unknown categories were retained. A stable source row ID supports joins; it is not a customer ID and never enters the model.
 
 Numerical columns are standardized; categorical columns use one-hot encoding with the alphabetically first training category omitted. Literal unknown labels are retained. Unseen categories map to zero indicators, equivalent to the reference encoding; this is safe computationally but cannot learn a new category effect. The pdays sentinel is represented by recorded days (zero when pdays=999) plus a neutral pdays_sentinel_999 flag; it does not identify all prior contact history. This uses the same original inputs and does not remove records. ColumnTransformer and Pipeline refit every learned transform within each CV training fold.
 
-The random 80/20 split is stratified with seed 347; the training set has 32,950 records (3,712 positives) and the test set 8,238 (928 positives). Five shuffled stratified folds use the same seed and identical row assignments for both models. A second manifest assigns the earliest 32,950 records to chronological training and the latest 8,238 to testing without shuffling. That protocol is handed to Lucas without fitting a temporal model here. The protocols overlap: random training includes chronological-test rows. Develop them separately; do not transfer fits, CV folds, or test-informed choices.
+The random 80/20 split is stratified with seed 347; the training set has 32,950 records (3,712 positives) and the test set 8,238 (928 positives). Five shuffled stratified folds use the same seed and identical row assignments for both models. The same file also identifies the earliest 32,950 records for the separate chronological experiment. Some later records are in the random training set, so the chronological analysis starts with new fits.
 
 For input x, p(x)=1/[1+exp(-(beta_0+x^T beta))], so beta_0+x^T beta is the log odds of subscription. Labels are positive when p>0.5. L2 penalizes squared coefficients (excluding the intercept), shrinking estimates to reduce variance at the cost of bias. Smaller C means stronger regularization. Both models use lbfgs, tolerance 1e-7, and at most 3,000 iterations. The grid C={0.01, 0.1, 1, 10, 100} is selected by maximum mean CV AP; exact ties favor smaller C. Test outcomes do not select C or thresholds. CV error is zero-one loss, averaged over five folds with sample SD [3-5].
 
-Computing environment: Python 3.13.1, macOS-27.3-arm64-arm-64bit-Mach-O; NumPy 2.3.5, pandas 2.2.3, scikit-learn 1.7.2, matplotlib 3.10.7. Versions are pinned. There were no unresolved convergence warnings. Training error describes fitted data; CV error estimates validation performance during selection, and held-out error evaluates the selected fit. Selected-C CV results may be mildly optimistic because the same folds select C; no nested-CV claim is made.
+Computing environment: Python 3.13.1, macOS-27.3-arm64-arm-64bit-Mach-O; NumPy 2.3.5, pandas 2.2.3, scikit-learn 1.7.2, matplotlib 3.10.7. All fits converged. Training error describes fitted data; CV error estimates validation performance during selection, and held-out error evaluates the selected fit. The same folds were used to select C and report its validation score, so that score may be optimistic.
 
 | Protocol | Partition | N | Positive N | Positive rate |
 | --- | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ python -m pip install -r requirements.txt
 python -m src.steven.run
 ```
 
-The command acquires the exact nested UCI CSV if absent, executes the notebook, generates all CSVs and seven figures, writes the PDF and this Markdown, and verifies the outputs. See data/README.md and HANDOFF.md for acquisition and teammate examples. No personal absolute paths are encoded. Raw observations are ignored by Git.
+This downloads the UCI file if necessary and rebuilds the tables, figures and report. Run the command in a fresh copy to keep the original results. See [data sources](../data/README.md) and [instructions for the full project](../REPRODUCING.md).
 
 ## Results
 ### Training exploratory analysis
@@ -102,29 +102,29 @@ Positive coefficients increase conditional log odds; negative ones decrease them
 
 Figure 7. Duration-free coefficients; conditional scales differ.
 
-Removing duration is necessary but does not certify deployment safety. Recorded contact channel, month, and weekday refer to the last call; they require a planned channel/date known at scoring time. campaign includes the current call and needs an as-of count. Quarterly and monthly indicators require historical release dates and revision-aware joins; a final period value may not have existed before a call. Daily Euribor also needs an appropriate observation-time lag. Client records and previous outcomes require confirmed pre-call snapshots. The duration-free fit is consequently a conditional candidate, not a validated production targeting model.
+Even without duration, the file describes the last call. I would check whether the bank had already chosen the channel and date at the time it ranked customers. The campaign count includes the current call. It would need to be reconstructed from the contact log. Interest rates and other economic indicators also need to match the values published by that date.
 
-The random split mixes earlier and later economic regimes and can reward time proxies. Chronological split prevalence differs substantially in the shared partition summary; Lucas should use forward-chaining validation entirely inside that training period if tuning. Customer IDs are absent, so repeated-client separation is unverified. Four test records match training records exactly. Excluding only their saved predictions changes ROC-AUC by at most 0.0000112 and AP by 0.0000727; recall and F1 are unchanged. This is negligible relative to the duration comparison; primary results retain all rows, with no refitting. The study uses one split and no uncertainty intervals. Probabilities were not calibrated separately. Observed outcomes are limited to contacted customers: ranking does not establish causal marketing lift or outcomes for people never contacted.
+Random splits mix earlier and later campaigns. An economic indicator might identify a period that occurs in both training and testing. The chronological XGBoost experiment examines this concern separately. Four test records exactly match training records. Excluding those four predictions without refitting changes ROC-AUC by at most 0.0000112 and AP by 0.0000727. Recall and F1 stay the same. The original analysis retains all rows. Without customer IDs, I cannot rule out other repeated customers. I used one split and did not separately calibrate probabilities or estimate uncertainty intervals.
 
 ## Conclusion
-Under a fixed retrospective random split, duration-free logistic regression achieves ROC-AUC 0.773 and AP 0.425, while its default-threshold recall is 21.88%. The duration comparison shows how prediction timing changes the interpretation of reported performance. The contribution goes beyond a classroom classifier through fold-local sentinel handling, a controlled duration comparison, availability documentation, and stable shared artifacts. Further team evaluation should establish temporal generalization and assess targeting under a defensible scoring-time feature contract.
+Without call length, logistic regression reached ROC-AUC 0.773 and AP 0.425. At the 0.5 cutoff, it identified 203 of 928 subscribers (21.88%). Including duration increased that count to 375, but a bank cannot use the length of a future call to decide whom to contact. For a fixed call budget I would compare the highest ranked records directly. A new campaign would be needed to measure whether calling those customers increases subscriptions.
 
-### Team handoff
-Andy and Lucas can call load_data(), then join split_manifest.csv one-to-one on row_id. The shared file also records random validation-fold IDs (test rows use -1); cv_indices() returns matching relative training indices. Model-specific preprocessing is acceptable if partitions stay fixed. Lucas should use only chronological training rows for temporal development; random-protocol fits are not temporal fits. Bobby can join logistic_predictions.csv to the manifest: each random-test row has true_label, model_id, split_id, predicted_probability, and predicted_label. The always-no score is identically zero rather than an estimated calibrated probability. No teammate models or targeting experiments are implemented here.
+### Reproducing the analysis
+The file results/shared/split_manifest.csv records the training and test assignments and the five validation folds. Join it to results/steven/logistic_predictions.csv on row_id. Each test record has a score for each logistic model and a constant zero score for the majority baseline. The latter represents a prediction of no subscription for every customer.
 
-Outputs: results/shared/ contains the dictionary, provenance, split manifest, partition summary, and history cross-tabs. results/steven/ contains the audit, EDA tables, CV results, train/test metrics, held-out predictions, coefficients, parameters, environment, duplicate sensitivity, and verification status. notebooks/steven_analysis.ipynb is executed and editable; reusable logic is in src/. reports/Steven_Analysis_Report.pdf is the analysis PDF. Raw data and local-only materials are excluded from version control.
+The [analysis notebook](../notebooks/steven_analysis.ipynb), [tables and figures](../results/steven/) and [PDF report](../reports/Steven_Analysis_Report.pdf) use the same data and split.
 
 ## References
 [1] Moro, S., Rita, P., and Cortez, P. (2014). Bank Marketing [Dataset]. UCI Machine Learning Repository. DOI: 10.24432/C5K306. https://archive.ics.uci.edu/dataset/222/bank+marketing. Variant-specific bank-additional-names.txt verified from archive.
 
-[2] Moro, S., Cortez, P., and Rita, P. (2014). A data-driven approach to predict the success of bank telemarketing. Decision Support Systems 62, 22-31. DOI: 10.1016/j.dss.2014.03.001. The paper studies a broader dataset; its reported performance is not claimed as this experiment.
+[2] Moro, S., Cortez, P., and Rita, P. (2014). A data-driven approach to predict the success of bank telemarketing. Decision Support Systems 62, 22-31. DOI: 10.1016/j.dss.2014.03.001.
 
-[3] Xiong, R. (2026). DATASCI 347, Lecture 3: Classification, September 9, pp. 11-16. Supplied local course slides.
+[3] Xiong, R. (2026). DATASCI 347, Lecture 3: Classification, September 9, pp. 11-16.
 
-[4] Xiong, R. (2026). DATASCI 347, Lecture 7: Cross-Validation, September 23, pp. 4, 12, 16, 22. Supplied local course slides.
+[4] Xiong, R. (2026). DATASCI 347, Lecture 7: Cross-Validation, September 23, pp. 4, 12, 16, 22.
 
-[5] Xiong, R. (2026). DATASCI 347, Lecture 9: Regularization, September 30, pp. 9-10, 20-21. L2 shrinkage adapted to logistic loss, rather than the lecture RSS example.
+[5] Xiong, R. (2026). DATASCI 347, Lecture 9: Regularization, September 30, pp. 9-10, 20-21.
 
 [6] scikit-learn documentation: LogisticRegression and average_precision_score. https://scikit-learn.org/1.7/modules/generated/sklearn.linear_model.LogisticRegression.html ; https://scikit-learn.org/1.7/modules/generated/sklearn.metrics.average_precision_score.html .
 
-[7] DATASCI 347 Course Project - 2026 Fall, pp. 3-4; Bank Marketing Project Proposal, p. 2 and pp. 3-5. Supplied project references.
+[7] DATASCI 347 Course Project - 2026 Fall, pp. 3-4; Bank Marketing Project Proposal, p. 2 and pp. 3-5.

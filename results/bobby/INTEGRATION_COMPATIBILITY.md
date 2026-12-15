@@ -1,12 +1,5 @@
-# Integrated comparison compatibility file
+# Random test results
 
-`model_comparison_random_integrated.csv` remains at its original location for
-existing consumers. It is an exact generated copy of the authoritative
-`../shared/model_comparison_random.csv`, not a separate comparison or selection
-experiment. Run `python -m src.bobby.integration` to regenerate both together.
+`model_comparison_random_integrated.csv` is a copy of the [shared comparison](../shared/model_comparison_random.csv). The [integration script](../../src/bobby/integration.py) writes both files so that earlier notebooks can still read the same path.
 
-The canonical random comparison contains the baseline and the three published
-duration-free models. AP-selected duration-inclusive diagnostics are separate in
-`../shared/model_comparison_duration_diagnostics.csv`. Bobby's independently
-CV-classification-error-selected leakage experiment remains in `leakage_table.csv`
-and `leakage_bootstrap.csv` with its original model IDs and results.
+The shared table compares models selected by average precision. For the separate experiment that minimizes cross-validation error, see [error rates](leakage_table.csv) and [paired bootstrap estimates](leakage_bootstrap.csv).

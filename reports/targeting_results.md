@@ -1,14 +1,14 @@
 # Customer targeting under fixed contact budgets
 
-Bobby Hu, with the team’s published duration-free Logistic Regression, Random Forest and XGBoost predictions.
+Bobby Hu
 
-## Question and design
+## How many subscribers would make the call list?
 
-How many observed subscribers concentrate in the highest-ranked historical records when calling capacity is limited? This analysis uses the same 8,238 random-test records, including 928 subscribers, for all three models. It performs no training, model selection, calibration or test-based threshold tuning.
+We ranked the same 8,238 contacts by each model’s predicted probability of subscription. All three models excluded call duration. Of these contacts, 928 subscribed.
 
-We prespecify budgets of 5%, 10%, 20%, 30% and 50%. For each budget, select `ceil(budget × 8,238)` records after sorting predicted probability descending, then row ID ascending. Row-ID tie-breaking is deterministic and independent of outcomes. The resulting budgets are 412, 824, 1,648, 2,472 and 4,119 records.
+We took the top 5%, 10%, 20%, 30% and 50% of each list, rounding the number of contacts up and breaking ties by ascending row ID. At 10%, for example, we have room for 824 calls. A random list of that size would contain 824 × 928 / 8,238 ≈ 93 subscribers on average.
 
-Precision is subscribers selected divided by records selected. Capture is subscribers selected divided by all 928 subscribers. Expected random subscribers equal records selected times 928 / 8,238. Lift is precision divided by that historical subscription rate. The random baseline is an expectation, not one favorable random draw.
+Precision tells us what fraction of the list subscribed. Capture tells us what fraction of all 928 subscribers made the list. Lift divides precision by the overall subscription rate.
 
 ## Results
 
@@ -35,9 +35,9 @@ Precision is subscribers selected divided by records selected. Capture is subscr
 | 50% | 4,119 | Random Forest | 751 | 18.23% | 80.93% | 464.0 | 1.62× |
 | 50% | 4,119 | XGBoost | 756 | 18.35% | 81.47% | 464.0 | 1.63× |
 
-At the 824-record budget, Logistic Regression selects 383 observed subscribers, Random Forest 410, and XGBoost 407. Random selection has an expectation of 92.8225. Random Forest’s selected group has 49.76% precision and captures 44.18% of subscribers, a 4.42× concentration relative to random selection. The small RF–XGBoost difference on one holdout does not establish statistical superiority.
+Of the 824 contacts Random Forest picked, 410 subscribed (49.76%). That list included 44.18% of all subscribers. Doubling the list to 1,648 contacts added 168 more.
 
-At the 1,648-record budget, Random Forest captures 578 observed subscribers. Larger budgets capture more subscribers while admitting lower-ranked records.
+At 10%, Random Forest and XGBoost picked 410 and 407 subscribers respectively. At 30%, the counts were 647 and 652. We have only one random test set and no uncertainty intervals for these counts.
 
 ![Cumulative gains](../results/bobby/targeting/figures/cumulative_gains.png)
 
@@ -45,15 +45,15 @@ At the 1,648-record budget, Random Forest captures 578 observed subscribers. Lar
 
 ## Validation and reproduction
 
-Every prediction group is validated against the checksum-protected shared split manifest for row IDs, true labels, protocol, sample size, unique records, finite probabilities and saved labels at the strict `probability > 0.5` rule. Ranking uses probabilities rather than those binary labels. Source hashes and the rounding/tie rules are recorded in [analysis_metadata.json](../results/bobby/targeting/analysis_metadata.json).
+We checked each set of predictions against the same test rows and outcomes. The checks cover duplicate IDs, split membership, sample size, valid probabilities and labels at the 0.5 cutoff. We used the probabilities to rank contacts. For file hashes and tie rules, see [analysis_metadata.json](../results/bobby/targeting/analysis_metadata.json).
 
 ```bash
 python -m src.bobby.targeting --check
 python -m src.bobby.targeting --output-dir tmp/targeting-reproduction --report-path tmp/targeting-reproduction.md
 ```
 
-Published data: [all budget results](../results/bobby/targeting/targeting_budget_results.csv). The calculation lives in [src/bobby/targeting.py](../src/bobby/targeting.py).
+[All budget results](../results/bobby/targeting/targeting_budget_results.csv) · [Python code](../src/bobby/targeting.py)
 
-## Interpretation and limitations
+## What would change in a new campaign?
 
-This is retrospective ranking of historically contacted records from one bank. Concentration of observed subscribers is not evidence that contacting these records causes additional subscriptions, four times more sales, profit, or success among previously uncontacted customers. Removing duration does not verify the scoring-time availability of every other predictor. There are no unique customer IDs, no prospective intervention and no targeting uncertainty interval. Budgets are reported together rather than selected to maximize a favorable test result.
+The bank contacted everyone in these data. High lift is not evidence that calling caused extra subscriptions. To measure that effect, the bank could randomly hold back some contacts on the ranked list and compare subscription rates. It would need customer IDs to avoid assigning the same person to both groups and a record of which inputs were available before each call.

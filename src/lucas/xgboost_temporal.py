@@ -3,8 +3,7 @@
 Execute from the team repository root using a new output directory:
     python -m src.lucas.xgboost_temporal --protocol both --output-dir work/lucas-reproduction
 
-The repository's committed manifest, source checksum, fold assignments, and
-validation/export APIs remain authoritative. No new partitions are created.
+Both splits use the same source file. The chronological search uses only earlier rows.
 """
 from __future__ import annotations
 
@@ -66,7 +65,7 @@ def ensure_forward_only(experiment: dict) -> None:
 
 
 def cross_validate(experiment: dict, params: dict) -> pd.DataFrame:
-    """Evaluate one configuration on this protocol's sanctioned folds only."""
+    """Evaluate one configuration on this protocol's training folds."""
     X = experiment["X_train"]
     y = experiment["y_train"]
     rows = []
@@ -234,23 +233,18 @@ def run_one(protocol: str, root: Path) -> dict:
 def make_report(results: dict, root: Path) -> None:
     p = root / "REPORT_AFTER_RUNNING.md"
     lines = [
-        "# XGBoost and Temporal Generalization — measured results",
-        "", "All metrics below are computed by the checked-out team code and original dataset.",
-        "Feature set: `no_duration` (19 inputs; not guaranteed fully pre-call safe).",
-        "All tuning was performed on the respective training partition only.",
-        "No predictions from random-split models are used to tune chronological models.", "",
+        "# XGBoost on random and later records", "",
+        "We excluded call duration and selected the model separately within each training set.", "",
         "| Protocol | Training prevalence | Test prevalence | Test AP | ROC-AUC | Test classification error |",
         "|---|---:|---:|---:|---:|---:|",
     ]
     for name, r in results.items():
         lines.append(f"| {name} | {r['train_positive_rate']:.3%} | {r['test_positive_rate']:.3%} | {r['test_average_precision']:.4f} | {r['test_roc_auc']:.4f} | {r['test_error']:.3%} |")
     lines.extend(["", "## Interpretation", "",
-        "The chronological split evaluates performance on later *records*, not independently identified campaigns or dates.",
-        "Different test periods and very different positive-class prevalence mean random and chronological AP scores cannot be compared as if they measured the same test population.",
-        "The chronological training period has a much lower subscription rate than the later test period. This shift complicates model calibration and fixed 0.5 decisions.",
-        "Look at the held-out ROC/PR curves, selected CV folds, and successive test chunks before drawing conclusions. AP should be compared with the prevalence baseline for its own test set.",
-        "The outcomes are observational. Ranking past contacted customers does not measure causal response to additional calls.",
-        "Call duration is excluded. Other input availability has not been verified as-of each decision time. Do not claim deployable pre-call predictions.",
+        "The chronological split follows row order because the file lacks exact dates. "
+        "The subscription rate rises sharply between the training and test periods. "
+        "Compare average precision (AP) with the subscription rate in the corresponding test set.", "",
+        "These records describe customers the bank called. They cannot tell us who would have subscribed without a call.",
         "", "## Reproduction", "", "Run `python -m src.lucas.xgboost_temporal --protocol both --output-dir work/lucas-reproduction` from the repository root. Choose a new output directory for each run; existing prediction exports are protected.",
     ])
     p.write_text("\n".join(lines)+"\n", encoding="utf-8")
