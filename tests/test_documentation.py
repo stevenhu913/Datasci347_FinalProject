@@ -110,6 +110,9 @@ class DocumentationTests(unittest.TestCase):
 
     def test_primary_readme_table_matches_canonical_results(self):
         readme = (ROOT / 'README.md').read_text()
+        # A refit copy has both tables. Its new table must match on its own.
+        if readme.startswith('# Independent refit'):
+            readme = readme.split('\n---\n', 1)[0]
         primary = pd.read_csv(ROOT / 'results/shared/model_comparison_random.csv').set_index('model_id')
         labels = {'majority': 'Always no', 'lr_precall': 'Logistic regression',
                   'rf_no_duration': 'Random Forest', 'xgb_no_duration': 'XGBoost'}
@@ -120,7 +123,7 @@ class DocumentationTests(unittest.TestCase):
             with self.subTest(model_id=model_id):
                 self.assertIn(expected, readme)
 
-    def test_feature_audit_covers_all_predictors_and_untrained_candidate(self):
+    def test_feature_audit_covers_all_predictors_and_exploratory_fit(self):
         audit = (ROOT / 'reports/feature_availability.md').read_text()
         definitions = json.loads((ROOT / 'results/shared/feature_sets.json').read_text())
         # Each original predictor appears as a named table row, not just a count.
@@ -129,7 +132,8 @@ class DocumentationTests(unittest.TestCase):
                 self.assertRegex(audit, rf'(?m)^\| [^\n]*\(`{re.escape(feature)}`\) \|')
         self.assertEqual(len(definitions['full']['features']), 20)
         self.assertEqual(len(definitions['conservative_precall_candidate']['features']), 10)
-        self.assertIn('not trained or evaluated', audit)
+        self.assertIn('Exploratory logistic regression', audit)
+        self.assertIn('sensitivity/comparison.csv', audit)
         self.assertIn('not mean confirmed absence', (ROOT / 'README.md').read_text())
 
     def test_documented_reproduction_entry_points_expose_safe_help(self):

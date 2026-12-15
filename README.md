@@ -15,16 +15,16 @@ Emory DATASCI 347, Fall 2026
 
 ## Abstract
 
-If a bank can call only one in ten customers, how many likely subscribers can it reach using information available before the call? We compared logistic regression, Random Forest and XGBoost on 41,188 UCI Bank Marketing records. Including call duration, which is unknown when choosing whom to call, raised logistic regression’s average precision from 0.425 to 0.587. Without duration, Random Forest and XGBoost performed similarly on a random holdout. The forest’s top 824 records contained 410 of 928 subscribers, compared with about 93 expected under random selection. On later records, XGBoost’s ROC-AUC fell from 0.787 to 0.668. These estimates describe historical contacts at one bank. Using the rankings in a new campaign would require checking when the remaining inputs become available and testing the policy prospectively.
+We ranked 41,188 historical bank contacts to ask whom to call when capacity is limited. At a 10% budget, logistic regression found 383 observed subscribers without call duration and 290 under stricter information limits, compared with 93 expected at random. Random Forest and XGBoost performed similarly on the random holdout. On later records, XGBoost captured a much smaller share of subscribers at the same budget. These historical rankings cannot establish whether a call caused a subscription.
 
 ## Introduction
 
 Our intended decision is whom to call before a campaign contact takes place. Only 4,640 of 41,188 records are positive, so an always-negative classifier achieves approximately 89% accuracy while identifying no subscribers. We therefore evaluate ranking, minority-class detection and contact budgets alongside classification error. Actual call duration is known only after the conversation and cannot support the intended pre-call decision.
 
-We ask:
+Three questions guide the analysis.
 
 1. Do flexible tree ensembles improve on an interpretable logistic baseline under matched evaluation?
-2. How much does unavailable duration inflate performance, and does the conclusion depend on the model-selection metric?
+2. How does ranking change when we remove call duration and then restrict the remaining inputs to customer and prior-campaign records?
 3. Does ranking remain useful on later records and when only a fraction of historical contacts can be selected?
 
 Logistic regression provides a regularized linear baseline with conditional coefficient interpretations. Random Forest can capture nonlinear relationships and interactions through independently fitted bootstrap trees; XGBoost tests whether sequential, regularized tree fitting adds useful ranking performance. The mix of numerical and categorical bank records suits these tabular methods. Shared test records and training-only model selection make their comparison meaningful; additional complexity is useful only if held-out performance improves.
@@ -39,7 +39,7 @@ Moro, Cortez and Rita (2014) already studied bank telemarketing prediction, targ
 
 **Preprocessing.** Each fold fits its own numerical standardization and one-hot encoding. The alphabetically first training category is omitted; literal `unknown` categories remain, and unseen categories encode to zero indicators. The [LR settings](results/steven/model_parameters.json) record reference categories. We retain all records, including numerical extremes and 12 excess exact duplicates. Of the 5,625 records with previous contacts, 4,110 (73.1%) have `pdays=999`. Reading that code as “never contacted” would contradict the recorded history for most of this group. We represent recorded days and the sentinel separately; the sentinel flag does not mean confirmed absence of previous contact. These transformations produce 54 inputs with duration and 53 without it.
 
-**Models and training selection.** The primary models maximize mean training-validation **average precision (AP)**. The [feature-availability audit](reports/feature_availability.md) explains why duration exclusion alone does not establish deployment readiness.
+**Models and training selection.** The primary models maximize mean **average precision (AP)** across the training folds. The [feature-availability audit](reports/feature_availability.md) explains why duration exclusion alone does not establish deployment readiness.
 
 | Method | Training search | Selected settings |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ The complete [XGBoost grid](src/lucas/xgboost_temporal.py) also fixes row/column
 
 **Evaluation.** Positive labels use the fixed rule `p > 0.5`; a score exactly equal to 0.5 is negative. Error is the fraction misclassified; accuracy is one minus error. Precision measures subscribers among predicted positives, recall measures identified subscribers among actual subscribers, and F1 is their harmonic mean. ROC-AUC evaluates discrimination across thresholds. AP is recall-increment-weighted precision, not fixed-threshold precision or trapezoidal PR-AUC. Confusion counts accompany the [canonical comparisons](results/shared/model_comparison_random.csv). No threshold is chosen using test outcomes.
 
-**Environment.** Original contributors captured different Python 3.13 patch versions with scikit-learn 1.7.2, NumPy 2.3.5 and pandas 2.2.3. [Requirements](requirements.txt) pin the libraries, including XGBoost 3.4.1 and matplotlib 3.10.7. Lucas's original installed version was not separately captured. The [acceptance audit](FINAL_SUBMISSION_AUDIT.md) records the environment, execution times and outcomes of the final clean-environment checks rather than assuming all original machines were identical.
+**Environment.** Original contributors captured different Python 3.13 patch versions with scikit-learn 1.7.2, NumPy 2.3.5 and pandas 2.2.3. [Requirements](requirements.txt) pin the libraries, including XGBoost 3.4.1 and matplotlib 3.10.7. Lucas's original installed version was not separately captured. The [replication notes](FINAL_SUBMISSION_AUDIT.md) record the environments and differences between runs.
 
 ## Results
 
@@ -68,7 +68,19 @@ Bobby's **CV-error-selected** ablation gives the following different, valid comp
 
 The [bootstrap results](results/bobby/leakage_bootstrap.csv) use 1,000 paired test-row resamples with fitted models held fixed. These SEs quantify conditional test-sample variability, excluding refitting and model-selection uncertainty. They are not confidence intervals. Retuning can change other fitted settings as well as duration inclusion. Approximately 51% and 60% of the improvements over always predicting no disappear when duration is excluded. CV and out-of-bag evaluation cannot determine whether a supplied input exists at prediction time.
 
-**Reproduction check.** The final clean-environment run reproduced all primary prediction files exactly. Bobby’s independently retuned forests differed: the duration-inclusive leaf setting changed, and the RF error reduction was 1.99 rather than 1.71 points. The table above preserves the original presented experiment. The [acceptance audit](FINAL_SUBMISSION_AUDIT.md) reports both runs and the remaining exact-replication limitation.
+**Reproduction check.** The December 9 macOS run reproduced all primary prediction files exactly. Bobby’s independently retuned forests differed: the duration-inclusive leaf setting changed, and the RF error reduction was 1.99 rather than 1.71 points. The table above preserves the original presented experiment. The [replication notes](FINAL_SUBMISSION_AUDIT.md) document how the results vary across environments.
+
+### How much signal remains under stricter information limits?
+
+We ran an exploratory follow-up using the ten fields listed in the original [feature definitions](results/shared/feature_sets.json). We kept the same split, logistic regression penalty (`C=1`) and budget of 824 records. The smaller model excludes contact channel, month, weekday, current-campaign count and five economic indicators whose availability at scoring time needs verification.
+
+| Logistic regression inputs | ROC-AUC | AP | Subscribers in top 824 |
+| --- | ---: | ---: | ---: |
+| 20 including completed-call duration, diagnostic only | 0.9311 | 0.5866 | 497 |
+| 19 excluding duration | 0.7725 | 0.4252 | 383 |
+| 10 customer and prior-campaign fields | 0.6818 | 0.3050 | 290 |
+
+Removing the nine uncertain fields together cost 93 subscribers in the top 824. Even under this restriction, the ranking captured 31.25% of observed subscribers with 10% of the records. This [sensitivity analysis](reports/feature_availability.md#what-happens-if-the-bank-cannot-use-the-nine-uncertain-inputs) reuses a previously examined holdout. The [comparison](results/steven/sensitivity/comparison.csv) measures joint predictive dependence on these fields. It cannot establish which ones the bank actually had at scoring time.
 
 ### Tree ensembles offer modest gains on the same random holdout
 
@@ -146,7 +158,7 @@ for split in ("random", "chronological"):
 
 Economic indicators and engagement history receive prominent fitted importance in the tree models. Correlated economic inputs may capture saving conditions or historical campaign periods. We did not test whether economic features caused the chronological AUC decline. RF reports grouped Gini importance, whereas XGBoost exports normalized average split gain for encoded features. Neither has a direction or causal meaning, and their numerical magnitudes cannot be compared directly with each other or with LR coefficients. Correlation, split opportunities and encoding affect these summaries.
 
-**What prevents a deployment claim.** Removing duration leaves planned contact/date fields, the current contact count and economic release dates requiring as-of verification. The [20-predictor audit](reports/feature_availability.md) documents each concern. The ten-input `conservative_precall_candidate` is an untrained feature proposal, not an evaluated or certified-safe model. Unknown labels may describe the recording process rather than the unobserved customer characteristic.
+**What prevents a deployment claim.** Removing duration leaves planned contact/date fields, the current contact count and economic release dates requiring as-of verification. The [20-predictor audit](reports/feature_availability.md) documents each concern. Even the ten retained inputs require dated snapshots to establish that the bank knew them before calling. Unknown labels may describe the recording process rather than the unobserved customer characteristic.
 
 Historical data from one bank and the lack of unique customer IDs limit transportability and prevent confirming customer-level independence. Four random-test records exactly match training records; the small saved-prediction sensitivity effect does not resolve repeated-customer leakage. Source ordering lacks exact timestamps. No causal or prospective experiment, separate probability-calibration study, or subgroup uncertainty study establishes intervention benefits. One held-out partition per protocol and conditional bootstrap SEs do not cover model-selection or future-distribution uncertainty.
 
@@ -177,16 +189,18 @@ python -m pip install -r requirements.txt
 python -m src.reproduce verify --output-dir work/verification
 ```
 
-Quick verification recomputes metrics from committed predictions, checks canonical comparisons and targeting outputs, verifies the official raw checksum and manifest/CV contracts, and runs the automated tests. The first invocation may download the ignored official data. It does not retrain models. To run the test suite independently or reproduce every experiment separately from published artifacts:
+Quick verification recomputes the main and exploratory metrics from committed predictions, checks canonical comparisons and targeting outputs, verifies the official raw checksum and manifest/CV contracts, and runs the automated tests. The first invocation may download the ignored official data. It does not retrain models. To run the test suite independently or reproduce every experiment separately from published artifacts:
 
 ```bash
 python -m unittest discover -s tests -v
 python -m src.reproduce full --output-root work/full-reproduction --jobs 4
 ```
 
-Use a new, empty output root. Full reproduction acquires and checksum-verifies the official dataset, copies the project into an isolated `project/` directory, executes Steven's notebook workflow, reruns Andy/Lucas/Bobby through their supported source workflows, and regenerates integration and targeting. The other three display notebooks retain their original executed outputs; this command does not claim to re-execute them. Logs, per-step timing and environment details are recorded under the output root. An optional `--raw-data /path/to/bank-additional-full.csv` supplies an existing official-checksum-validated CSV. Never change the checksum to accept modified data.
+Use a new, empty output root. Full reproduction acquires and checksum-verifies the official dataset, copies the project into an isolated `project/` directory, executes Steven's notebook workflow, reruns Andy/Lucas/Bobby through their supported source workflows, fits the ten-input sensitivity model, and regenerates integration and targeting. The other three display notebooks retain their original executed outputs; this command does not claim to re-execute them. Logs, per-step timing and environment details are recorded under the output root. An optional `--raw-data /path/to/bank-additional-full.csv` supplies an existing official-checksum-validated CSV. If a machine blocks local Jupyter connections, add `--in-process` to execute the notebook cells with IPython inside the analysis process.
 
-The member commands and output contracts are documented in [HANDOFF.md](HANDOFF.md). Original member CLIs may write into the current checkout; the project-level full command isolates those writes. Model fitting can take several minutes and floating-point/platform differences may slightly affect probabilities or threshold ties. The [final acceptance audit](FINAL_SUBMISSION_AUDIT.md) distinguishes saved-artifact verification from experiments actually rerun, with actual test counts and execution times. The [GitHub Actions workflow](.github/workflows/verify.yml) runs automated verification without expensive model retraining.
+Compare the regenerated table at the top of `project/README.md` with the published report below it. The file `project/refit_differences.csv` reports the largest score difference and the number of changed labels per model. A successful run checks consistency with each fit’s own predictions. Numerical differences between machines can remain.
+
+The member commands and output contracts are documented in [HANDOFF.md](HANDOFF.md). Original member CLIs may write into the current checkout; the project-level full command isolates those writes. Model fitting can take several minutes and floating-point/platform differences may slightly affect probabilities or threshold ties. The [replication record](FINAL_SUBMISSION_AUDIT.md) distinguishes saved-artifact verification from experiments actually rerun, with actual test counts and execution times. The [GitHub Actions workflow](.github/workflows/verify.yml) runs automated verification without expensive model retraining.
 
 ## Repository navigation
 

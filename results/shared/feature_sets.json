@@ -61,6 +61,6 @@
       "loan",
       "poutcome"
     ],
-    "status": "proposed sensitivity analysis, not established deployment-safe; remaining customer and campaign-history fields require valid pre-call snapshots"
+    "status": "exploratory logistic sensitivity analysis only. Customer and campaign-history fields still require valid pre-call snapshots"
   }
 }

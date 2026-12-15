@@ -149,6 +149,7 @@ def step_commands(project, *, jobs=4, in_process=False):
                           'from src.validation import validate_raw_data; '
                           'df=load_data(); print(validate_raw_data()); print(df.shape)']),
         ('steven', steven),
+        ('sensitivity', [python, '-m', 'src.sensitivity', '--output-dir', 'results/steven/sensitivity']),
         ('andy', [python, '-m', 'src.andy.random_forest', '--output-dir', 'results/andy', '--jobs', str(jobs)]),
         ('lucas', [python, '-m', 'src.lucas.xgboost_temporal', '--protocol', 'both', '--output-dir', 'results/lucas']),
         ('bobby', [python, '-m', 'src.bobby.leakage', '--output-dir', 'results/bobby', '--jobs', str(jobs), '--retune']),
@@ -200,6 +201,7 @@ def verify_saved(output_dir=None, *, run_tests=True):
         from sklearn.model_selection import TimeSeriesSplit
         from .bobby.integration import run as integrate
         from .bobby.targeting import run as target
+        from .sensitivity import check_saved
         frame = load_data()
         manifest = load_manifest(frame)
         _, folds = cv_indices(manifest)
@@ -217,6 +219,7 @@ def verify_saved(output_dir=None, *, run_tests=True):
                          report_path=ROOT / 'reports/targeting_results.md', check=True)
         record['completed_comparisons'] = {name: len(table) for name, table in comparisons.items()}
         record['targeting_rows'] = len(budgets)
+        record['sensitivity_rows'] = len(check_saved())
         if run_tests:
             step = run_step('tests', [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-v'],
                             project=ROOT, output_root=output, record=record)
@@ -252,6 +255,9 @@ def full_reproduction(output_root, *, jobs=4, raw_data=None, in_process=False):
                        'No claim that their display-only notebooks were re-executed.'}
     try:
         for name, command in step_commands(project, jobs=jobs, in_process=in_process):
+            if name == 'verification':
+                from .replication import document_refit
+                record['refit_differences'] = document_refit(ROOT, project)
             run_step(name, command, project=project, output_root=output, record=record)
         if source_artifact_hashes() != before:
             raise RuntimeError('Source published artifacts changed during isolated reproduction')
