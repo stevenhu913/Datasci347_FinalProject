@@ -1,6 +1,6 @@
-# Completed project handoff and reproduction
+# Reproducing the experiments
 
-All four contributions are integrated. Steven owns the original audit/EDA/LR and shared framework, Andy owns Random Forest, Lucas owns XGBoost and chronological evaluation, and Bobby owns leakage/bootstrap/integration/targeting. The [README](README.md) is the final research report; this document is the operational guide.
+Start with the [project report](README.md) for the research questions, results and team contributions. This guide describes how to verify the published predictions or train new fits.
 
 ## Quick verification
 
@@ -12,7 +12,7 @@ python -m src.reproduce verify --output-dir work/verification
 
 This command also runs the complete automated test suite; a second test invocation is unnecessary. To run only the tests after acquiring the data, use `python -m unittest discover -s tests -v`.
 
-Verification recomputes held-out metrics and contact-budget results from committed predictions, compares canonical outputs, checks the official raw checksum and manifest/CV contracts, and runs the automated tests. Initial verification may acquire the ignored official dataset if absent. Neither path tunes models on test outcomes. The [acceptance audit](FINAL_SUBMISSION_AUDIT.md) records actual commands, test counts, environment, times and any remaining blockers.
+Verification recomputes held-out metrics and contact-budget results from committed predictions, compares canonical outputs, checks the official raw checksum and manifest/CV contracts, and runs the automated tests. Initial verification may acquire the ignored official dataset if absent. Neither path tunes models on test outcomes. The [replication record](FINAL_SUBMISSION_AUDIT.md) compares independent runs.
 
 ## Full experimental reproduction
 
@@ -36,7 +36,7 @@ python -m src.bobby.integration
 python -m src.bobby.targeting
 ```
 
-Steven's supported workflow executes his notebook and regenerates the original report. Andy and Bobby notebooks read their analysis outputs; Lucas's notebook supports his workflow. The orchestrator records the actual notebook/workflow execution results. `--retune` reruns Bobby's duration-inclusive forest search instead of silently reusing its cached grid. Do not transfer random-trained fits or preprocessing to chronological evaluation.
+Steven’s workflow executes his notebook and regenerates the original report. The other three notebooks display results from the source workflows. The orchestrator records the actual notebook/workflow execution results. `--retune` reruns Bobby's duration-inclusive forest search instead of silently reusing its cached grid. Do not transfer random-trained fits or preprocessing to chronological evaluation.
 
 ## Authoritative outputs
 

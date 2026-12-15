@@ -1,0 +1,344 @@
+{
+  "mode": "full_experimental_reproduction",
+  "started_utc": "2026-12-15T20:08:57.590000+00:00",
+  "environment": {
+    "python": "3.13.5 (main, Aug 10 2026, 12:06:59) [GCC 14.2.0]",
+    "platform": "linux",
+    "operating_system": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "packages": {
+      "numpy": "2.3.5",
+      "pandas": "2.2.3",
+      "scipy": "1.16.3",
+      "scikit-learn": "1.7.2",
+      "matplotlib": "3.10.7",
+      "xgboost": "3.4.1",
+      "reportlab": "4.4.9",
+      "pypdf": "6.21.4",
+      "nbformat": "5.10.4",
+      "nbclient": "0.10.2",
+      "ipykernel": "7.1.0",
+      "certifi": "2026.11.20"
+    },
+    "seed": 347
+  },
+  "status": "passed",
+  "scope": "Steven notebook executes; Andy, Lucas and Bobby supported source workflows rerun. No claim that their display-only notebooks were re-executed.",
+  "refit_differences": [
+    {
+      "split": "random_test",
+      "model": "lr_duration",
+      "rows": 8238,
+      "changed_labels": 0,
+      "max_absolute_score_difference": 2.1653561375511998e-05
+    },
+    {
+      "split": "random_test",
+      "model": "lr_precall",
+      "rows": 8238,
+      "changed_labels": 0,
+      "max_absolute_score_difference": 8.238947149880049e-05
+    },
+    {
+      "split": "random_test",
+      "model": "majority",
+      "rows": 8238,
+      "changed_labels": 0,
+      "max_absolute_score_difference": 0.0
+    },
+    {
+      "split": "random_test",
+      "model": "lr_conservative",
+      "rows": 8238,
+      "changed_labels": 0,
+      "max_absolute_score_difference": 0.0
+    },
+    {
+      "split": "random_test",
+      "model": "rf_no_duration",
+      "rows": 8238,
+      "changed_labels": 9,
+      "max_absolute_score_difference": 0.019519973715058203
+    },
+    {
+      "split": "random_test",
+      "model": "xgb_no_duration",
+      "rows": 8238,
+      "changed_labels": 30,
+      "max_absolute_score_difference": 0.07356572151184076
+    },
+    {
+      "split": "chronological_test",
+      "model": "xgb_no_duration",
+      "rows": 8238,
+      "changed_labels": 312,
+      "max_absolute_score_difference": 0.3889423310756684
+    },
+    {
+      "split": "random_test",
+      "model": "lr_excluded",
+      "rows": 8238,
+      "changed_labels": 0,
+      "max_absolute_score_difference": 0.0
+    },
+    {
+      "split": "random_test",
+      "model": "lr_included",
+      "rows": 8238,
+      "changed_labels": 0,
+      "max_absolute_score_difference": 0.0
+    },
+    {
+      "split": "random_test",
+      "model": "rf_excluded",
+      "rows": 8238,
+      "changed_labels": 0,
+      "max_absolute_score_difference": 0.0
+    },
+    {
+      "split": "random_test",
+      "model": "rf_included",
+      "rows": 8238,
+      "changed_labels": 0,
+      "max_absolute_score_difference": 0.0
+    }
+  ],
+  "source_published_artifacts_unchanged": true,
+  "finished_utc": "2026-12-15T20:21:55.536227+00:00",
+  "total_seconds": 778.0199398149998,
+  "source_commit": "4cccfccc6dbdae1979be2caa5b724d4b79727db2",
+  "command": "python -m src.reproduce full --in-process --jobs 8 --raw-data data/raw/bank-additional-full.csv --output-root work/full",
+  "raw_data": "Local checksum-verified official CSV. Paths normalized to repository root.",
+  "data": {
+    "sha256": "74adfc578bf77a7ff4bb1ba4a9f8709d9e3c6907342959c2c8416847e0afb4d8",
+    "n_records": 41188,
+    "positive": 4640,
+    "random_train": 32950,
+    "random_test": 8238,
+    "random_test_positive": 928,
+    "pdays_sentinel_inconsistencies": 4110
+  },
+  "tests": {
+    "count": 86,
+    "unittest_seconds": 27.382,
+    "status": "passed",
+    "passed_count": 85,
+    "skipped_count": 1
+  },
+  "steps": [
+    {
+      "name": "acquire_data",
+      "seconds": 1.6667697319999206,
+      "returncode": 0
+    },
+    {
+      "name": "steven",
+      "seconds": 46.62068557100065,
+      "returncode": 0
+    },
+    {
+      "name": "sensitivity",
+      "seconds": 2.917414724000082,
+      "returncode": 0
+    },
+    {
+      "name": "andy",
+      "seconds": 392.9745230460003,
+      "returncode": 0
+    },
+    {
+      "name": "lucas",
+      "seconds": 31.09780104099991,
+      "returncode": 0
+    },
+    {
+      "name": "bobby",
+      "seconds": 263.0169031509995,
+      "returncode": 0
+    },
+    {
+      "name": "integration",
+      "seconds": 2.129902311000478,
+      "returncode": 0
+    },
+    {
+      "name": "targeting",
+      "seconds": 3.335193870000694,
+      "returncode": 0
+    },
+    {
+      "name": "verification",
+      "seconds": 33.459132504999616,
+      "returncode": 0
+    }
+  ],
+  "skipped": [
+    "test_known_ten_and_twenty_percent_results (test_integration_targeting.TargetingTests.test_known_ten_and_twenty_percent_results) ... skipped 'Exact presentation counts apply only to the original prediction hashes'"
+  ],
+  "chronological_grid": [
+    {
+      "candidate": 0,
+      "n_estimators": 150,
+      "max_depth": 2,
+      "learning_rate": 0.05,
+      "min_child_weight": 2,
+      "mean_cv_ap": 0.0861734720789574,
+      "sd_cv_ap": 0.07187807532243,
+      "mean_cv_error": 0.0706246585321435
+    },
+    {
+      "candidate": 1,
+      "n_estimators": 300,
+      "max_depth": 2,
+      "learning_rate": 0.05,
+      "min_child_weight": 2,
+      "mean_cv_ap": 0.0867785281439505,
+      "sd_cv_ap": 0.0744062116402794,
+      "mean_cv_error": 0.0706246585321435
+    },
+    {
+      "candidate": 2,
+      "n_estimators": 150,
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "min_child_weight": 5,
+      "mean_cv_ap": 0.0894937996773065,
+      "sd_cv_ap": 0.0826090480767226,
+      "mean_cv_error": 0.0706246585321435
+    },
+    {
+      "candidate": 3,
+      "n_estimators": 300,
+      "max_depth": 3,
+      "learning_rate": 0.1,
+      "min_child_weight": 5,
+      "mean_cv_ap": 0.0817882328195363,
+      "sd_cv_ap": 0.0693597286941139,
+      "mean_cv_error": 0.0706246585321435
+    }
+  ],
+  "leakage": {
+    "selected": {
+      "lr_excluded": {
+        "C": 0.01,
+        "cv_error_mean": 0.0989984825493171
+      },
+      "lr_included": {
+        "C": 10.0,
+        "cv_error_mean": 0.0881031866464339
+      },
+      "rf_excluded": {
+        "parameters": {
+          "n_estimators": 100,
+          "max_features": 0.5,
+          "max_depth": 8,
+          "min_samples_leaf": 10
+        },
+        "cv_error_mean": 0.0977845220030348
+      },
+      "rf_included": {
+        "parameters": {
+          "n_estimators": 300,
+          "max_features": 0.5,
+          "max_depth": 8,
+          "min_samples_leaf": 1
+        },
+        "cv_error_mean": 0.08294385432473446
+      }
+    },
+    "selection_rule": "minimum mean 5-fold training CV classification error; exact ties favour smaller C or the simpler forest (shallower, fewer trees, larger leaves, sqrt)",
+    "oob_error": {
+      "rf_excluded": 0.09802731411229135,
+      "rf_included": 0.08336874051593324
+    },
+    "pipeline_checks": {
+      "lr_precall_refit_max_abs_diff": 1.1102230246251565e-16,
+      "lr_precall_refit_label_disagreements": 0,
+      "lr_duration_refit_max_abs_diff": 1.1102230246251565e-16,
+      "lr_duration_refit_label_disagreements": 0
+    },
+    "n_test": 8238,
+    "test_prevalence": 0.11264870114105366,
+    "n_boot": 1000,
+    "seed": 347,
+    "python": "3.13.5",
+    "sklearn": "1.7.2",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3"
+  },
+  "scores": [
+    {
+      "protocol": "random",
+      "model": "lr_precall",
+      "roc_auc": 0.7725172767583376,
+      "average_precision": 0.4251831812722835,
+      "top_824_subscribers": 383,
+      "source": "results/steven/logistic_predictions.csv",
+      "sha256": "334fe002574a7de0d6287a949df0c4ab04c3a647787e281f698ba7248311b649"
+    },
+    {
+      "protocol": "random",
+      "model": "rf_no_duration",
+      "roc_auc": 0.7864636156186613,
+      "average_precision": 0.4459526754565545,
+      "top_824_subscribers": 413,
+      "source": "results/andy/rf_no_duration_random_no_duration_predictions.csv",
+      "sha256": "f74db8e08fe7ec22232e073de7bae0ec394ef81c12cce0329d897b8f5dbda0cf"
+    },
+    {
+      "protocol": "random",
+      "model": "xgb_no_duration",
+      "roc_auc": 0.7874988206990896,
+      "average_precision": 0.4420551886146796,
+      "top_824_subscribers": 399,
+      "source": "results/lucas/random/xgb_no_duration_random_no_duration_predictions.csv",
+      "sha256": "fedd0ca9be64086f369c8c1105c78f076bd1a5ff38585c2ed1a99574238062f3"
+    },
+    {
+      "protocol": "chronological",
+      "model": "xgb_no_duration",
+      "roc_auc": 0.6566561205340733,
+      "average_precision": 0.4480336381306181,
+      "top_824_subscribers": 422,
+      "source": "results/lucas/chronological/xgb_no_duration_chronological_no_duration_predictions.csv",
+      "sha256": "313f5ab8f94a2bb0ef85d1b7ea99b3dc2a12b5f698bb1f4afcadeeb30cdeaeb2"
+    }
+  ],
+  "sensitivity": [
+    {
+      "model_id": "lr_duration",
+      "raw_inputs": 20,
+      "C": 1,
+      "roc_auc": 0.9310922685032312,
+      "average_precision": 0.5865810042258587,
+      "n_selected": 824,
+      "subscribers_selected": 497,
+      "precision_at_budget": 0.6031553398058253,
+      "capture": 0.5355603448275862,
+      "lift": 5.354303544526281
+    },
+    {
+      "model_id": "lr_precall",
+      "raw_inputs": 19,
+      "C": 1,
+      "roc_auc": 0.7725172767583376,
+      "average_precision": 0.4251831812722835,
+      "n_selected": 824,
+      "subscribers_selected": 383,
+      "precision_at_budget": 0.4648058252427184,
+      "capture": 0.4127155172413793,
+      "lift": 4.126153435721459
+    },
+    {
+      "model_id": "lr_conservative",
+      "raw_inputs": 10,
+      "C": 1,
+      "roc_auc": 0.6817929206566348,
+      "average_precision": 0.3049766898123582,
+      "n_selected": 824,
+      "subscribers_selected": 290,
+      "precision_at_budget": 0.3519417475728155,
+      "capture": 0.3125,
+      "lift": 3.124241504854369
+    }
+  ]
+}

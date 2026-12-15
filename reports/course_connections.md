@@ -1,6 +1,6 @@
 # How the project applies DATASCI 347
 
-This project studies binary subscription prediction and the conditions under which its evaluation is useful. The [final README](../README.md) presents the research argument; this page maps concepts to actual code and results. It does not claim new algorithms or infer undocumented lecture coverage.
+The [project report](../README.md) asks which customers a bank should call. The table below links each method to its implementation and results.
 
 | Concept | Application in this project | Evidence |
 | --- | --- | --- |
@@ -23,10 +23,10 @@ AP is recall-increment-weighted precision, not trapezoidal PR-AUC. CV fold SD an
 
 The project extends the standard fitting exercise in five concrete ways:
 
-1. **Prediction-time information.** Duration ablation quantifies reliance on a variable known after the decision. The [availability audit](feature_availability.md) also documents unresolved remaining inputs.
+1. **Prediction-time information.** Duration ablation quantifies reliance on a variable known after the decision. The [availability audit](feature_availability.md) identifies nine additional fields with uncertain timing. Holding the penalty fixed, [removing them together](../results/steven/sensitivity/comparison.csv) reduced subscriber capture from 41.27% to 31.25% at a 10% budget.
 2. **Choice of selection metric.** The primary models maximize CV AP, while Bobby's distinct experiment minimizes CV classification error. The conclusion about duration survives both rules without treating the fitted models as identical.
 3. **Data semantics.** Cross-tabs expose 4,110 inconsistent recency sentinels. The model keeps a neutral sentinel flag, and EDA defines prior history using recorded previous contacts.
-4. **Later-record evaluation.** XGBoost uses an independent forward-chaining selection protocol rather than reusing random-trained fits. Changing prevalence helps explain why AP alone cannot summarize the comparison.
+4. **Later-record evaluation.** XGBoost uses an independent forward-chaining selection protocol rather than reusing random-trained fits. A fixed budget exposes the impact of a shift in prevalence. The maximum possible capture at 824 calls falls from 88.79% of subscribers on the random holdout to 32.44% on the chronological holdout.
 5. **A decision under a budget.** [Targeting](targeting_results.md) translates fixed held-out rankings into predetermined contact fractions without retraining or choosing a favorable test threshold.
 
-These are methodological and practical extensions. UCI already warns about duration, and Moro et al. (2014) already investigate prediction, targeting and temporal evaluation. Our work is an undergraduate empirical comparison using shared artifacts, not the invention of leakage analysis, boosting or bank targeting.
+UCI flags duration as a source of leakage. Moro et al. (2014) studied prediction, targeting and temporal evaluation. Our contribution is to compare these information and budget constraints on common records, so a reader can trace each result to an individual score.

@@ -1,136 +1,49 @@
-# Experimental verification for PR #3
+# What reproduced across machines?
 
-DATASCI 347 · December 9–10, 2026
+The README reports the original team scores. The ten-input logistic model is a supplementary analysis added on December 15. We kept the published predictions so anyone can check the tables independently of model fitting.
 
-This audit covers the experiments and merge checks for PR #3. All primary prediction files reproduced exactly in the recorded run. The separate Random Forest leakage experiment produced different results on retraining. Both sets of estimates and the investigation appear below.
+## Two ways to check the results
 
-## Revision and preservation
+- **Verify the saved scores.** Follow the [setup instructions](README.md#reproduction-guide). The verification command checks record IDs, partitions, labels, probabilities and metrics against the saved outputs. It also recomputes the budget results and the ten-input comparison. This is the check that [GitHub Actions](.github/workflows/verify.yml) runs.
+- **Train again.** The [full workflow](HANDOFF.md#full-experimental-reproduction) uses the same raw file, split manifest, seeds and training grids in a separate directory. It records the environment and commands in `acceptance.json`. Inspect `project/refit_differences.csv` for per-model label changes and maximum absolute score differences. The copy of the README shows the new table above the published report.
 
-- Starting remote main: `881af0aa8d9e5291271f4259500cd48e50887047`.
-- Original review branch: `final-submission-cleanup`; [PR #3](https://github.com/stevenhu913/Datasci347_FinalProject/pull/3) was approved and merged with a standard merge commit, preserving all four cleanup commits.
-- Original local checkout was clean on main at `56e90eb766699596db3702b72170595d6f0266c9`; the latest remote was fetched before creating a separate worktree.
-- All four authors’ contributions and original history remain intact. Main advanced through a standard merge; raw data, primary prediction exports, provenance and split assignments were not overwritten.
-- Implementation revision: `4497b4599e4d3418241758afd5e6b387b74dd1a2`.
-- Approved cleanup head: `d56a3334b32c6fd029e917373138e78bc70a02fc`.
-- Verified merge commit: `88323a027a07a49a915ea1c05b1c722606537190`; its file tree exactly matches the approved head. All 40 changed files and all four commits were verified as integrated.
+The official data checksum is in [data_provenance.json](results/shared/data_provenance.json). The [shared comparison](results/shared/model_comparison_random.csv) is authoritative. Bobby’s [compatibility copy](results/bobby/INTEGRATION_COMPATIBILITY.md) refers to that same table.
 
-## Changes and file inventory
+## Linux refit on December 15
 
-Completed prediction-derived random/chronological comparisons, separated duration diagnostics, and retained historical templates under `results/shared/internal/`. Added deterministic five-budget targeting, two readable figures, and tests. Rewrote the README as the final academic report, linked course concepts and all 20 predictors’ availability, and retained executable developer examples. Added isolated reproduction, pinned-dependency cleanup, portable notebook outputs and lightweight CI.
+We used Python 3.13.5 on Linux x86-64 with the [pinned packages](requirements.txt), including scikit-learn 1.7.2 and XGBoost 3.4.1. We supplied the checksum-verified UCI file and used `--jobs 8 --in-process`. The latter runs the notebook cells through IPython without opening local sockets. Steven’s seven cells generated seven figures and the six-page report. The other three analyses ran through their Python modules.
 
-The original cleanup changed 17 files and added 23; no tracked files were removed or moved. This inventory describes PR #3. Subsequent documentation polish updates the research rationale, pinned-install guidance, checksum location and publication status without altering model fitting, notebooks or numerical artifacts. Detailed machine-readable evidence is in [reproduction_validation.json](reports/reproduction_validation.json).
+| Model and holdout | Published AP | Linux AP | Published subscribers in top 824 | Linux subscribers in top 824 | Labels that changed at 0.5 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Logistic regression, random | 0.4252 | 0.4252 | 383 | 383 | 0 |
+| Random Forest, random | 0.4469 | 0.4460 | 410 | 413 | 9 |
+| XGBoost, random | 0.4454 | 0.4421 | 407 | 399 | 30 |
+| XGBoost, chronological | 0.4631 | 0.4480 | 385 | 422 | 312 |
 
-| Change | File |
-| --- | --- |
-| Modified | [.gitignore](.gitignore) |
-| Modified | [HANDOFF.md](HANDOFF.md) |
-| Modified | [README.md](README.md) |
-| Modified | [notebooks/andy_random_forest.ipynb](notebooks/andy_random_forest.ipynb) |
-| Modified | [notebooks/bobby_leakage.ipynb](notebooks/bobby_leakage.ipynb) |
-| Modified | [notebooks/lucas_xgboost_temporal.ipynb](notebooks/lucas_xgboost_temporal.ipynb) |
-| Modified | [notebooks/steven_analysis.ipynb](notebooks/steven_analysis.ipynb) |
-| Modified | [requirements.txt](requirements.txt) |
-| Modified | [results/bobby/model_comparison_random_integrated.csv](results/bobby/model_comparison_random_integrated.csv) |
-| Modified | [results/shared/model_comparison_chronological.csv](results/shared/model_comparison_chronological.csv) |
-| Modified | [results/shared/model_comparison_random.csv](results/shared/model_comparison_random.csv) |
-| Modified | [src/andy/random_forest.py](src/andy/random_forest.py) |
-| Modified | [src/bobby/leakage.py](src/bobby/leakage.py) |
-| Modified | [src/steven/run.py](src/steven/run.py) |
-| Modified | [tests/test_bobby.py](tests/test_bobby.py) |
-| Modified | [tests/test_documentation.py](tests/test_documentation.py) |
-| Modified | [tests/test_shared.py](tests/test_shared.py) |
-| Added | [.github/workflows/verify.yml](.github/workflows/verify.yml) |
-| Added | [FINAL_SUBMISSION_AUDIT.md](FINAL_SUBMISSION_AUDIT.md) |
-| Added | [reports/course_connections.md](reports/course_connections.md) |
-| Added | [reports/developer_framework.md](reports/developer_framework.md) |
-| Added | [reports/feature_availability.md](reports/feature_availability.md) |
-| Added | [reports/reproduction_validation.json](reports/reproduction_validation.json) |
-| Added | [reports/targeting_results.md](reports/targeting_results.md) |
-| Added | [results/bobby/INTEGRATION_COMPATIBILITY.md](results/bobby/INTEGRATION_COMPATIBILITY.md) |
-| Added | [results/bobby/targeting/analysis_metadata.json](results/bobby/targeting/analysis_metadata.json) |
-| Added | [results/bobby/targeting/figures/cumulative_gains.png](results/bobby/targeting/figures/cumulative_gains.png) |
-| Added | [results/bobby/targeting/figures/targeting_10_percent.png](results/bobby/targeting/figures/targeting_10_percent.png) |
-| Added | [results/bobby/targeting/targeting_budget_results.csv](results/bobby/targeting/targeting_budget_results.csv) |
-| Added | [results/shared/internal/README.md](results/shared/internal/README.md) |
-| Added | [results/shared/internal/model_comparison_chronological_template.csv](results/shared/internal/model_comparison_chronological_template.csv) |
-| Added | [results/shared/internal/model_comparison_random_template.csv](results/shared/internal/model_comparison_random_template.csv) |
-| Added | [results/shared/model_comparison_duration_diagnostics.csv](results/shared/model_comparison_duration_diagnostics.csv) |
-| Added | [src/bobby/integration.py](src/bobby/integration.py) |
-| Added | [src/bobby/targeting.py](src/bobby/targeting.py) |
-| Added | [src/reproduce.py](src/reproduce.py) |
-| Added | [tests/test_integration_targeting.py](tests/test_integration_targeting.py) |
-| Added | [tests/test_notebooks.py](tests/test_notebooks.py) |
-| Added | [tests/test_preprocessing.py](tests/test_preprocessing.py) |
-| Added | [tests/test_reproduction.py](tests/test_reproduction.py) |
+The primary models above all exclude duration. Each holdout has 8,238 records. The random holdout contains 928 subscribers and the chronological holdout contains 2,540. The ten-input logistic model identified 290 subscribers in the top 824 in both the standalone check and the isolated run.
 
-## Tests and actual execution
+The largest difference occurred in chronological XGBoost. Training-fold AP selected depth 4 and minimum child weight 5 on Linux, compared with depth 2 and minimum child weight 2 originally. Both fits used 150 trees at learning rate 0.05. In both environments the later-record ROC-AUC was lower and the top 10% captured a smaller share of subscribers than on the random holdout. The exact counts and the ordering of the two ensembles by random-test ROC-AUC varied.
 
-| Check | Measured result |
-| --- | --- |
-| Original suite before cleanup | 44 tests passed in 15.050 s |
-| Full isolated workflow | Passed in 709.83 s; 77 tests passed in 20.410 s |
-| Regenerated artifacts after custom-root/report-path fixes | 80 tests passed in 23.376 s; verification wall time 48.91 s |
-| Final source and published artifacts | 80 tests passed in 25.215 s; verification wall time 51.50 s |
-| Dependencies | Fresh Python 3.13.1 environment installed all 12 unique pins; `pip check` found no broken requirements |
+## Separate duration experiment
 
-Tests cover official data identity, fixed splits, CV separation, training-only scaler/category state, sentinel encoding, prediction corruption/alignment, metric/confusion calculations, canonical tables, paired bootstrap recomputation, budget ceilings, label-independent ties, custom-root corruption, report links, notebook integrity and safe reproduction entry points. No tests were weakened to suppress a failing result. Exact presentation-count fixtures are scoped to the original score hashes; they ran without skips for the reproduced primary scores.
+Bobby’s paired comparison selects models by classification error. Its scores answer a different question from the AP-selected primary comparison.
 
-The full run independently downloaded the official nested UCI CSV, executed Steven’s real notebook, reran Andy’s 36-setting forest search, both independent XGBoost protocols, and Bobby’s 36-setting duration-inclusive search with `--retune`. It then regenerated comparisons and targeting and ran validation. New portability fixes were subsequently verified against those regenerated scores; they do not change model fitting.
+| Run | Minimum leaf size with duration | RF error without duration | RF error with duration | Reduction in percentage points |
+| --- | ---: | ---: | ---: | ---: |
+| [Original](results/bobby/leakage_bootstrap.csv) | 1 | 10.1117% | 8.4001% | 1.7116 |
+| macOS ARM64, December 9 | 5 | 10.1481% | 8.1573% | 1.9908 |
+| Linux x86-64, December 15 | 1 | 10.1117% | 8.4001% | 1.7116 |
 
-| Full-run step | Seconds | Exit |
-| --- | ---: | ---: |
-| acquire_data | 2.54 | 0 |
-| steven | 52.81 | 0 |
-| andy | 285.34 | 0 |
-| lucas | 22.06 | 0 |
-| bobby | 298.62 | 0 |
-| integration | 2.13 | 0 |
-| targeting | 2.37 | 0 |
-| verification | 43.78 | 0 |
+The December 9 [macOS audit](reports/reproduction_validation.json) used Python 3.13.1 and reproduced the original primary predictions byte for byte. In the separate leakage experiment, 9 labels changed without duration and 38 changed with duration. Refitting the original duration-inclusive settings on that machine still changed 17 labels and gave 8.3394% error. The change in selected leaf size explains only part of the discrepancy.
 
-The three display notebooks were also genuinely executed against unchanged published artifacts in a separate clean copy: Andy 1.067 s (6 code cells), Lucas 1.075 s (4), Bobby 0.971 s (11). Steven’s workflow executed 7 code cells. All four saved notebooks retain their figures/tables and have zero error outputs; execution counts were produced by real kernels. Re-execution removed a personal absolute output path and obsolete editor-specific viewer payloads.
+On Linux the [prediction file](results/bobby/lecture_model_predictions.csv), [duration-inclusive search grid](results/bobby/rf_included_cv_error_grid.csv) and [paired bootstrap table](results/bobby/leakage_bootstrap.csv) matched Bobby’s original files byte for byte. The exact original leakage estimates are therefore reproducible in at least one independent environment.
 
-Tested environment: macOS 27.3 ARM64, Python 3.13.1, NumPy 2.3.5, pandas 2.2.3, SciPy 1.16.3, scikit-learn 1.7.2 and XGBoost 3.4.1. All installed versions and measured checks are recorded in the JSON evidence. Direct pins were retained; only duplicate certifi was removed. GitHub-hosted CI is a separate check; the merged-main receipt below links its completed run.
+The original contributors used different Python builds. Lucas’s original XGBoost version and some hardware and build details were not recorded. These comparisons cannot identify the exact cause of the numerical differences. We retain all original estimates and report the refits separately.
 
-## Verified numerical results
+## Verification evidence
 
-- 41,188 records; 4,640 subscribers; random train/test 32,950/8,238 with 928 test subscribers.
-- Official raw SHA-256: `74adfc578bf77a7ff4bb1ba4a9f8709d9e3c6907342959c2c8416847e0afb4d8`.
-- 4,110 inconsistent `pdays=999` records with previous contacts; neutral sentinel semantics retained.
-- LR selects `C=1` by CV AP for both input sets. With duration: AUC 0.9311/AP 0.5866; without: 0.7725/0.4252. Previous success coefficient +0.737/odds ratio 2.09 vs failure; contact-count coefficient −0.140 per training SD.
+[GitHub Actions on the experimental revision](https://github.com/stevenhu913/Datasci347_FinalProject/actions/runs/49636118236) verified the saved results and passed all 86 tests. The [earlier audit](reports/reproduction_validation.json) records the macOS check separately.
 
-| Primary random model | AUC | AP | Error | TP / FP / FN / TN |
-| --- | ---: | ---: | ---: | --- |
-| majority | 0.5000 | 0.1126 | 11.26% | 0 / 0 / 928 / 7310 |
-| lr_precall | 0.7725 | 0.4252 | 10.34% | 203 / 127 / 725 / 7183 |
-| rf_no_duration | 0.7870 | 0.4469 | 10.15% | 226 / 134 / 702 / 7176 |
-| xgb_no_duration | 0.7868 | 0.4454 | 10.26% | 212 / 129 / 716 / 7181 |
+The [Linux run record](reports/linux_refit.json) summarizes the isolated run at [the code revision tested](https://github.com/stevenhu913/Datasci347_FinalProject/commit/4cccfccc6dbdae1979be2caa5b724d4b79727db2). All nine stages completed in 778 seconds. Of 86 tests, 85 passed and one skipped. The skipped check compares the original presentation counts only when the published prediction hashes match. It passed on the published files. The regenerated predictions still underwent alignment, metric, budget and report checks. The original artifacts remained unchanged.
 
-- Chronological XGBoost: AUC 0.6683, AP 0.4631, TP 188/2,540. Training/test prevalence is 6.37%/30.83%; AP scores across these populations are not directly comparable.
-- At 10%, all methods select 824 records: expected random 92.8225 subscribers, LR 383, RF 410, XGBoost 407. RF precision 49.76%, capture 44.18%, lift 4.42×. At 20%, RF captures 578 among 1,648 records.
-- All 5/10/20/30/50% budgets use decimal ceiling and probability-descending/row-ID-ascending ordering. Results are historical subscriber concentration, not incremental sales or causal lift.
-
-## Reproduction difference: separate leakage forests
-
-Saved original Bobby predictions, CV selections, confusion counts and 1,000 paired-bootstrap draws validate internally. Original LR error reduction is 1.0439 percentage points (SE 0.2279); RF reduction is 1.7116 (SE 0.2715). These presented values are preserved.
-
-The fresh full run produced the same primary LR/RF/XGBoost scores byte-for-byte. Bobby’s LR threshold labels also match. His separate forests did not exactly replicate: the excluded-duration forest changed 9 threshold labels; the retuned included-duration forest changed 38. CV selected 300 trees/depth 8/leaf size 5 rather than the original leaf size 1. Fresh RF errors were 10.1481% without duration and 8.1573% with it, a 1.9908-point reduction (SE 0.2718).
-
-A supplementary, predefined fixed-configuration audit used the original 300-tree/depth-8/leaf-1 settings, seed 347 and the same training rows, without any test-based selection. It took 3.993 s and gave 8.3394% error versus the original 8.4001%, with 17 changed labels. Thus changed selection alone does not explain all differences. The original run recorded Python 3.13.18 but not a complete platform/build fingerprint; this audit cannot isolate the remaining implementation/environment cause. No result was silently replaced or chosen for favorable test performance. Exact original leakage-forest replication remains unresolved.
-
-## Documentation, security and preservation checks
-
-All local Markdown paths and heading anchors pass automated checks; notebook-relative links were also checked. The final diff was reviewed, including genuine notebook output changes. No raw data, environment directories, cache files, credentials or private-key/token patterns are included in the change set. The only path-pattern match in Python source is a test that rejects personal absolute paths. All original member result files remain byte-for-byte unchanged except the three explicitly replaced comparison/compatibility tables. No model algorithms or primary tuning grids were rewritten.
-
-## Merged-main acceptance receipt
-
-The checks below were run against merge commit `88323a027a07a49a915ea1c05b1c722606537190`, after PR #3 merged. They supplement the original experimental audit above.
-
-| Check | Actual outcome |
-| --- | --- |
-| Merge and history | Standard two-parent merge; all four cleanup commits remain ancestors |
-| File integration | All 40 changed files integrated; complete tree equals approved head `d56a3334b32c6fd029e917373138e78bc70a02fc` |
-| Full saved-result verification | 80 tests passed in 23.574 s, complete verification 47.13 s |
-| Published artifacts | Metric/targeting recomputation passed; published artifacts unchanged and checkout clean after tests |
-| Main-branch CI | [Verify published results, run 48470500904](https://github.com/stevenhu913/Datasci347_FinalProject/actions/runs/48470500904): completed successfully |
-| Public access | Repository, metadata and main README returned HTTP 200 without authentication; README bytes matched the verified checkout |
+The [historical record for PR #3](https://github.com/stevenhu913/Datasci347_FinalProject/blob/88323a027a07a49a915ea1c05b1c722606537190/FINAL_SUBMISSION_AUDIT.md) preserves the earlier file inventory, checks and timings.
