@@ -1,0 +1,4 @@
+model_a,model_b,n_selected,shared,overlap_pct,only_a,only_b,subscribers_shared,subscribers_only_a,subscribers_only_b
+rf_no_duration,xgb_no_duration,824,749,90.89805825242719,75,75,383,27,24
+lr_precall,rf_no_duration,824,676,82.03883495145631,148,148,341,42,69
+lr_precall,lr_conservative,824,455,55.21844660194175,369,369,242,141,48
